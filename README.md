@@ -1,5 +1,7 @@
 # Critical Lens: AI Critique Workbench (Biology 2e §12.2)
 
+**Try it:** https://tonylexfi.github.io/critical-lens/ (offline workbench, runs in the browser) · [review form](https://tonylexfi.github.io/critical-lens/feedback-form.html)
+
 Students are shown an AI tutor's explanation or diagram about Mendelian genetics (OpenStax Biology 2e, §12.2 Characteristics and Traits). Each one is either accurate or contains **one** deliberate conceptual error, and students aren't told which. They accept or reject it, click the faulty element, name the principle, justify their answer (Claim–Evidence–Reasoning), then see textbook-grounded feedback and revise once.
 
 There are two ways to run it:
