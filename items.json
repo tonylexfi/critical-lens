@@ -1,0 +1,546 @@
+{
+  "meta": {
+    "bank": "Critical Lens seed bank",
+    "source": "OpenStax Biology 2e, Section 12.2 Characteristics and Traits",
+    "version": "0.1.0",
+    "note": "verified=false on every item until a human checks it against the §12.2 text. visual_spec_correct is the accurate re-render shown at feedback time (null for accurate items). alt_targets are other elements that also count as a correct mark."
+  },
+  "principles": [
+    { "id": "dominance", "label": "Dominance masks the recessive allele", "detail": "In a heterozygote the dominant allele masks the recessive one, so different genotypes (YY, Yy) can share a phenotype." },
+    { "id": "ratios", "label": "Genotypic vs. phenotypic ratio", "detail": "A monohybrid Yy × Yy cross gives a 1:2:1 genotypic ratio but a 3:1 phenotypic ratio under complete dominance." },
+    { "id": "testcross", "label": "Test cross reveals an unknown genotype", "detail": "Crossing a dominant-phenotype individual with a homozygous recessive shows whether it carries a recessive allele." },
+    { "id": "incomplete", "label": "Incomplete dominance (no blending)", "detail": "The heterozygote is intermediate, but the two alleles stay distinct and reappear in the next generation." },
+    { "id": "codominance", "label": "Codominance", "detail": "Both alleles are fully and simultaneously expressed in the heterozygote." },
+    { "id": "multiple", "label": "Multiple alleles: population vs. individual", "detail": "A population can carry many alleles of a gene, but a diploid individual carries at most two." },
+    { "id": "xlinked", "label": "X-linkage and hemizygous males", "detail": "Males have one X (hemizygous) and receive it from their mother; their Y comes from their father." },
+    { "id": "lethal", "label": "Lethal alleles change surviving ratios", "detail": "Offspring with a lethal genotype do not survive, so they are missing from the ratio of surviving offspring." }
+  ],
+  "items": [
+    {
+      "id": "12.2-punnett-01",
+      "concept": "Monohybrid cross ratios",
+      "learning_objective": "Use a Punnett square to predict genotype and phenotype proportions",
+      "scenario": "A student asked an AI tutor to work through the F2 generation of Mendel's pea seed-color cross. Both parents are heterozygous (Yy); Y (yellow) is dominant to y (green). Here is the tutor's Punnett square and summary.",
+      "format": "punnett",
+      "visual_spec": {
+        "type": "punnett",
+        "top_label": "Gametes from parent 1 (Yy)",
+        "left_label": "Gametes from parent 2 (Yy)",
+        "top": ["Y", "y"],
+        "left": ["Y", "y"],
+        "cells": [
+          [{ "g": "YY", "ph": "yellow" }, { "g": "Yy", "ph": "yellow" }],
+          [{ "g": "Yy", "ph": "yellow" }, { "g": "yy", "ph": "green" }]
+        ],
+        "phenotypes": {
+          "yellow": { "fill": "gold", "label": "Yellow seeds" },
+          "green": { "fill": "hatch", "label": "Green seeds" }
+        },
+        "claims": [
+          { "id": "claim-1", "text": "Each Yy parent produces Y and y gametes in equal proportions, giving four equally likely combinations." },
+          { "id": "claim-2", "text": "Because the square contains three different genotypes in a 1 : 2 : 1 pattern, the F2 seeds show a phenotypic ratio of 1 : 2 : 1." },
+          { "id": "claim-3", "text": "Yy is the most frequent genotype, appearing in half of the offspring." }
+        ]
+      },
+      "visual_spec_correct": {
+        "type": "punnett",
+        "top_label": "Gametes from parent 1 (Yy)",
+        "left_label": "Gametes from parent 2 (Yy)",
+        "top": ["Y", "y"],
+        "left": ["Y", "y"],
+        "cells": [
+          [{ "g": "YY", "ph": "yellow" }, { "g": "Yy", "ph": "yellow" }],
+          [{ "g": "Yy", "ph": "yellow" }, { "g": "yy", "ph": "green" }]
+        ],
+        "phenotypes": {
+          "yellow": { "fill": "gold", "label": "Yellow seeds" },
+          "green": { "fill": "hatch", "label": "Green seeds" }
+        },
+        "claims": [
+          { "id": "claim-1", "text": "Each Yy parent produces Y and y gametes in equal proportions, giving four equally likely combinations." },
+          { "id": "claim-2", "text": "The genotypic ratio is 1 YY : 2 Yy : 1 yy, but YY and Yy plants both have yellow seeds, so the phenotypic ratio is 3 yellow : 1 green." },
+          { "id": "claim-3", "text": "Yy is the most frequent genotype, appearing in half of the offspring." }
+        ]
+      },
+      "is_flawed": true,
+      "error_target": "claim-2",
+      "alt_targets": [],
+      "misconception": "Confuses genotypic ratio with phenotypic ratio",
+      "misconception_tag": "genotype-phenotype confusion",
+      "principle": "Dominant allele masks recessive; Yy and YY share a phenotype, so three genotypes collapse into two phenotypes",
+      "principle_ids": ["ratios", "dominance"],
+      "correction": "Phenotypic ratio is 3 yellow : 1 green; the 1 : 2 : 1 ratio describes genotypes (1 YY : 2 Yy : 1 yy).",
+      "textbook_evidence": "§12.2, Punnett-square discussion of the Yy × Yy seed-color cross (figure # to confirm): the self-cross gives 1 YY : 2 Yy : 1 yy, and because YY and Yy both produce yellow seeds the phenotypic ratio is 3 yellow : 1 green.",
+      "verify_claims": [
+        "§12.2 uses Y/y for pea seed color, with yellow dominant to green",
+        "§12.2 states the F2 genotypic ratio 1:2:1 and phenotypic ratio 3:1 for this cross"
+      ],
+      "difficulty": 1,
+      "variant_of": null,
+      "verified": false
+    },
+    {
+      "id": "12.2-punnett-02",
+      "concept": "Monohybrid cross ratios",
+      "learning_objective": "Explain why heterozygous and homozygous dominant individuals share a phenotype",
+      "scenario": "Another student asked the same AI tutor about the same Yy × Yy pea cross (Y = yellow, dominant; y = green). Decide whether this version holds up.",
+      "format": "punnett",
+      "visual_spec": {
+        "type": "punnett",
+        "top_label": "Gametes from parent 1 (Yy)",
+        "left_label": "Gametes from parent 2 (Yy)",
+        "top": ["Y", "y"],
+        "left": ["Y", "y"],
+        "cells": [
+          [{ "g": "YY", "ph": "yellow" }, { "g": "Yy", "ph": "yellow" }],
+          [{ "g": "Yy", "ph": "yellow" }, { "g": "yy", "ph": "green" }]
+        ],
+        "phenotypes": {
+          "yellow": { "fill": "gold", "label": "Yellow seeds" },
+          "green": { "fill": "hatch", "label": "Green seeds" }
+        },
+        "claims": [
+          { "id": "claim-1", "text": "Each Yy parent produces Y and y gametes in equal proportions." },
+          { "id": "claim-2", "text": "The genotypic ratio of the offspring is 1 YY : 2 Yy : 1 yy." },
+          { "id": "claim-3", "text": "The phenotypic ratio is 3 yellow : 1 green, because a plant with a single Y allele has yellow seeds, just like a YY plant." }
+        ]
+      },
+      "visual_spec_correct": null,
+      "is_flawed": false,
+      "error_target": "claim-3",
+      "alt_targets": ["cell-r1c2", "cell-r2c1"],
+      "misconception": "If rejected: believing a heterozygote must look different from (or intermediate to) the homozygous dominant",
+      "misconception_tag": "genotype-phenotype confusion",
+      "principle": "Dominant allele masks recessive; Yy and YY share the yellow phenotype",
+      "principle_ids": ["dominance", "ratios"],
+      "correction": "No correction needed. The square and summary are accurate: Yy plants are yellow because Y is dominant, so 1 YY : 2 Yy : 1 yy becomes 3 yellow : 1 green.",
+      "textbook_evidence": "§12.2, dominant/recessive discussion and the Yy × Yy Punnett square: a heterozygote expresses the dominant phenotype, so YY and Yy are both yellow and the phenotypic ratio is 3 : 1.",
+      "verify_claims": [
+        "§12.2 states that a heterozygote shows the dominant phenotype (Yy is yellow)"
+      ],
+      "difficulty": 1,
+      "variant_of": "12.2-punnett-01",
+      "verified": false
+    },
+    {
+      "id": "12.2-testcross-03",
+      "concept": "Test cross",
+      "learning_objective": "Design and interpret a test cross to determine an unknown genotype",
+      "scenario": "A student has a yellow-seeded pea plant and doesn't know if it is YY or Yy. An AI tutor produced this decision flowchart and explanation.",
+      "format": "diagram",
+      "visual_spec": {
+        "type": "flowchart",
+        "width": 620,
+        "height": 420,
+        "nodes": [
+          { "id": "n1", "x": 190, "y": 10, "w": 240, "h": 56, "text": ["Yellow-seeded plant", "genotype unknown: YY or Yy?"] },
+          { "id": "n2", "x": 190, "y": 116, "w": 240, "h": 56, "text": ["Cross with a yy plant", "(homozygous recessive, green)"] },
+          { "id": "n3", "x": 20, "y": 236, "w": 250, "h": 56, "text": ["All offspring yellow"] },
+          { "id": "n4", "x": 350, "y": 236, "w": 250, "h": 56, "text": ["Some offspring green", "(about 1 yellow : 1 green)"] },
+          { "id": "n5", "x": 20, "y": 356, "w": 250, "h": 56, "text": ["Unknown parent is likely YY"] },
+          { "id": "n6", "x": 350, "y": 356, "w": 250, "h": 56, "text": ["Unknown parent is Yy"] }
+        ],
+        "arrows": [
+          { "id": "arrow-1", "from": "n1", "to": "n2", "label": "test cross" },
+          { "id": "arrow-2", "from": "n2", "to": "n3", "label": "outcome A" },
+          { "id": "arrow-3", "from": "n2", "to": "n4", "label": "outcome B" },
+          { "id": "arrow-4", "from": "n3", "to": "n5", "label": "no y revealed" },
+          { "id": "arrow-5", "from": "n4", "to": "n6", "label": "unknown carries y" }
+        ],
+        "claims": [
+          { "id": "claim-1", "text": "To find out whether a yellow-seeded plant is YY or Yy, cross it with a green-seeded yy plant." },
+          { "id": "claim-2", "text": "The yy tester can only pass on y, so each offspring's phenotype reveals which allele came from the unknown parent." },
+          { "id": "claim-3", "text": "If any offspring are green, the unknown parent must carry a y allele and is therefore Yy." }
+        ]
+      },
+      "visual_spec_correct": null,
+      "is_flawed": false,
+      "error_target": "claim-2",
+      "alt_targets": ["arrow-5", "claim-3", "node-n2", "arrow-1"],
+      "misconception": "If rejected: thinking a test cross uses a homozygous dominant or heterozygous tester, or that green offspring could come from a YY parent",
+      "misconception_tag": "test-cross logic",
+      "principle": "Test cross: a homozygous recessive tester contributes only recessive alleles, so any recessive offspring reveal a heterozygous parent",
+      "principle_ids": ["testcross"],
+      "correction": "No correction needed. Crossing with yy is the correct test cross; any green (yy) offspring prove the unknown parent contributed a y, so it is Yy.",
+      "textbook_evidence": "§12.2, 'Test Cross' (figure # to confirm): the dominant-phenotype organism is crossed with a homozygous recessive; if any offspring show the recessive phenotype the parent is heterozygous, and if all show the dominant phenotype it is likely homozygous dominant.",
+      "verify_claims": [
+        "§12.2 test cross description: tester is homozygous recessive",
+        "§12.2 wording about the 'all dominant offspring' outcome (homozygous dominant vs. 'likely' homozygous dominant)",
+        "§12.2 expected ~1:1 ratio for a heterozygous unknown"
+      ],
+      "difficulty": 2,
+      "variant_of": null,
+      "verified": false
+    },
+    {
+      "id": "12.2-incomplete-04",
+      "concept": "Incomplete dominance",
+      "learning_objective": "Predict offspring of a cross involving incomplete dominance",
+      "scenario": "In snapdragons, flower color shows incomplete dominance: C^RC^R is red, C^WC^W is white and C^RC^W is pink. An AI tutor charted the predicted offspring of a pink × pink cross.",
+      "format": "chart",
+      "visual_spec": {
+        "type": "bar",
+        "title": "Predicted offspring of pink × pink (400 seedlings)",
+        "y_label": "Number of offspring",
+        "y_max": 400,
+        "bars": [
+          { "id": "bar-1", "label": "Red", "sub": "C^RC^R", "value": 0, "fill": "dark" },
+          { "id": "bar-2", "label": "Pink", "sub": "C^RC^W", "value": 400, "fill": "dots" },
+          { "id": "bar-3", "label": "White", "sub": "C^WC^W", "value": 0, "fill": "light" }
+        ],
+        "claims": [
+          { "id": "claim-1", "text": "Pink snapdragons are heterozygous (C^RC^W): neither allele is completely dominant, so the heterozygote has an intermediate color." },
+          { "id": "claim-2", "text": "Because the red and white alleles have blended into a single pink form in the parents, every offspring of a pink × pink cross is pink." }
+        ]
+      },
+      "visual_spec_correct": {
+        "type": "bar",
+        "title": "Predicted offspring of pink × pink (400 seedlings)",
+        "y_label": "Number of offspring",
+        "y_max": 400,
+        "bars": [
+          { "id": "bar-1", "label": "Red", "sub": "C^RC^R", "value": 100, "fill": "dark" },
+          { "id": "bar-2", "label": "Pink", "sub": "C^RC^W", "value": 200, "fill": "dots" },
+          { "id": "bar-3", "label": "White", "sub": "C^WC^W", "value": 100, "fill": "light" }
+        ],
+        "claims": [
+          { "id": "claim-1", "text": "Pink snapdragons are heterozygous (C^RC^W): neither allele is completely dominant, so the heterozygote has an intermediate color." },
+          { "id": "claim-2", "text": "Each pink parent still passes on either C^R or C^W unchanged, so a pink × pink cross gives 1 red : 2 pink : 1 white." }
+        ]
+      },
+      "is_flawed": true,
+      "error_target": "bar-2",
+      "alt_targets": ["bar-1", "bar-3", "claim-2"],
+      "misconception": "Blending inheritance: thinks alleles merge in the heterozygote and cannot separate again",
+      "misconception_tag": "blending inheritance",
+      "principle": "Incomplete dominance: the heterozygote is intermediate, but alleles remain distinct and segregate",
+      "principle_ids": ["incomplete"],
+      "correction": "Pink × pink (C^RC^W × C^RC^W) gives 1 red : 2 pink : 1 white (about 100 : 200 : 100 of 400). The alleles do not blend; red and white reappear.",
+      "textbook_evidence": "§12.2, 'Incomplete Dominance' (snapdragon example, figure # to confirm): C^RC^W heterozygotes are pink; crossing heterozygotes gives a 1 : 2 : 1 ratio of red : pink : white, showing the alleles were not blended.",
+      "verify_claims": [
+        "§12.2 uses snapdragon (Antirrhinum majus) and the C^RC^W notation",
+        "§12.2 states the 1 red : 2 pink : 1 white result of a heterozygote cross"
+      ],
+      "difficulty": 2,
+      "variant_of": null,
+      "verified": false
+    },
+    {
+      "id": "12.2-codominance-05",
+      "concept": "Codominance",
+      "learning_objective": "Distinguish codominance from incomplete dominance",
+      "scenario": "A student asked an AI tutor to draw the surface of a red blood cell from a person with MN blood type (genotype L^ML^N).",
+      "format": "diagram",
+      "visual_spec": {
+        "type": "cell",
+        "cell_label": "Red blood cell, genotype L^ML^N",
+        "antigens": [{ "type": "MN", "count": 8 }],
+        "types": {
+          "M": { "shape": "triangle", "fill": "gold", "label": "M antigen", "short": "M" },
+          "N": { "shape": "square", "fill": "blue", "label": "N antigen", "short": "N" },
+          "MN": { "shape": "diamond", "fill": "rose", "label": "MN antigen", "short": "MN" }
+        },
+        "claims": [
+          { "id": "claim-1", "text": "This person inherited an L^M allele from one parent and an L^N allele from the other." },
+          { "id": "claim-2", "text": "The diagram shows the antigens displayed on the surface of this person's red blood cells." },
+          { "id": "claim-3", "text": "The MN blood group is a classic example of codominance." }
+        ]
+      },
+      "visual_spec_correct": {
+        "type": "cell",
+        "cell_label": "Red blood cell, genotype L^ML^N",
+        "antigens": [{ "type": "M", "count": 4 }, { "type": "N", "count": 4 }],
+        "types": {
+          "M": { "shape": "triangle", "fill": "gold", "label": "M antigen", "short": "M" },
+          "N": { "shape": "square", "fill": "blue", "label": "N antigen", "short": "N" },
+          "MN": { "shape": "diamond", "fill": "rose", "label": "MN antigen", "short": "MN" }
+        },
+        "claims": [
+          { "id": "claim-1", "text": "This person inherited an L^M allele from one parent and an L^N allele from the other." },
+          { "id": "claim-2", "text": "The diagram shows the antigens displayed on the surface of this person's red blood cells." },
+          { "id": "claim-3", "text": "The MN blood group is a classic example of codominance." }
+        ]
+      },
+      "is_flawed": true,
+      "error_target": "antigen-MN",
+      "alt_targets": [],
+      "misconception": "Treats codominance like blending: expects one intermediate product instead of both allele products",
+      "misconception_tag": "codominance as blending",
+      "principle": "Codominance: both alleles are expressed; L^ML^N cells carry both M and N antigens",
+      "principle_ids": ["codominance"],
+      "correction": "An L^ML^N heterozygote expresses both alleles: its red blood cells carry M antigens and N antigens side by side. There is no single intermediate 'MN' molecule.",
+      "textbook_evidence": "§12.2, 'Codominance' (MN blood group): in L^ML^N heterozygotes both alleles are expressed, so the red blood cells carry both M and N antigens on their surface.",
+      "verify_claims": [
+        "§12.2 uses the MN blood group with L^M/L^N notation as its codominance example",
+        "§12.2 says L^ML^N cells display both M and N antigens"
+      ],
+      "difficulty": 2,
+      "variant_of": null,
+      "verified": false
+    },
+    {
+      "id": "12.2-multiallele-06",
+      "concept": "Multiple alleles",
+      "learning_objective": "Distinguish alleles present in a population from alleles carried by an individual",
+      "scenario": "A student asked an AI tutor to explain rabbit coat color. Read the tutor's explanation carefully.",
+      "format": "text",
+      "visual_spec": {
+        "type": "text",
+        "claims": [
+          { "id": "claim-1", "text": "Rabbit coat color is controlled by one gene with four common alleles: C (full color), c^{ch} (chinchilla), c^h (himalayan) and c (albino)." },
+          { "id": "claim-2", "text": "These alleles form a dominance series: C > c^{ch} > c^h > c." },
+          { "id": "claim-3", "text": "A rabbit with genotype c^hc has a himalayan coat, because c^h is dominant to c." },
+          { "id": "claim-4", "text": "A full-color rabbit can carry all four alleles at once, which is how it can pass any of the four coat colors to its offspring." },
+          { "id": "claim-5", "text": "When a gene has more than two alleles in a population, it is said to have multiple alleles." }
+        ]
+      },
+      "visual_spec_correct": {
+        "type": "text",
+        "claims": [
+          { "id": "claim-1", "text": "Rabbit coat color is controlled by one gene with four common alleles: C (full color), c^{ch} (chinchilla), c^h (himalayan) and c (albino)." },
+          { "id": "claim-2", "text": "These alleles form a dominance series: C > c^{ch} > c^h > c." },
+          { "id": "claim-3", "text": "A rabbit with genotype c^hc has a himalayan coat, because c^h is dominant to c." },
+          { "id": "claim-4", "text": "Each rabbit is diploid, so it carries at most two of these alleles; all four exist only across the population. A full-color Cc rabbit, for example, can pass on only C or c." },
+          { "id": "claim-5", "text": "When a gene has more than two alleles in a population, it is said to have multiple alleles." }
+        ]
+      },
+      "is_flawed": true,
+      "error_target": "claim-4",
+      "alt_targets": [],
+      "misconception": "Population vs. individual: assumes an individual holds every allele that exists in the population",
+      "misconception_tag": "population vs. individual",
+      "principle": "Multiple alleles exist in the population, but a diploid individual carries at most two",
+      "principle_ids": ["multiple"],
+      "correction": "A diploid rabbit carries at most two coat-color alleles. All four alleles exist only across the population.",
+      "textbook_evidence": "§12.2, 'Multiple Alleles' (rabbit coat color, figure # to confirm): many alleles of one gene may exist in a population, but each diploid individual has only two alleles of the gene; dominance runs C > c^{ch} > c^h > c.",
+      "verify_claims": [
+        "§12.2 allele notation for rabbit coat color (C vs. C^+, c^{ch}, c^h, c) and their names",
+        "§12.2 dominance order C > c^{ch} > c^h > c",
+        "§12.2 explicitly states a diploid individual has only two alleles"
+      ],
+      "difficulty": 2,
+      "variant_of": null,
+      "verified": false
+    },
+    {
+      "id": "12.2-xlinked-07",
+      "concept": "X-linked traits",
+      "learning_objective": "Trace X-linked alleles from parents to sons and daughters",
+      "scenario": "In fruit flies the eye-color gene is on the X chromosome; red (X^W) is dominant to white (X^w). An AI tutor traced a cross between a white-eyed female (X^wX^w) and a red-eyed male (X^WY).",
+      "format": "diagram",
+      "visual_spec": {
+        "type": "cross",
+        "parents": [
+          { "id": "mother", "title": "Mother", "pheno": "white eyes", "eye": "light", "chromosomes": [{ "id": "chr-m1", "label": "X^w", "kind": "X" }, { "id": "chr-m2", "label": "X^w", "kind": "X" }] },
+          { "id": "father", "title": "Father", "pheno": "red eyes", "eye": "dark", "chromosomes": [{ "id": "chr-f1", "label": "X^W", "kind": "X" }, { "id": "chr-f2", "label": "Y", "kind": "Y" }] }
+        ],
+        "offspring": [
+          { "id": "daughter", "title": "Daughters", "pheno": "red eyes", "eye": "dark", "chromosomes": [{ "id": "chr-d1", "label": "X^w", "kind": "X" }, { "id": "chr-d2", "label": "X^W", "kind": "X" }] },
+          { "id": "son", "title": "Sons", "pheno": "red eyes", "eye": "dark", "chromosomes": [{ "id": "chr-s1", "label": "X^W", "kind": "X" }, { "id": "chr-s2", "label": "Y", "kind": "Y" }] }
+        ],
+        "arrows": [
+          { "id": "arrow-1", "from": "chr-m1", "to": "chr-d1", "label": "mother's X^w to daughter" },
+          { "id": "arrow-2", "from": "chr-f1", "to": "chr-d2", "label": "father's X^W to daughter" },
+          { "id": "arrow-3", "from": "chr-f1", "to": "chr-s1", "label": "father's X^W to son" },
+          { "id": "arrow-4", "from": "chr-f2", "to": "chr-s2", "label": "father's Y to son" }
+        ],
+        "claims": [
+          { "id": "claim-1", "text": "Daughters receive one X chromosome from each parent, so every daughter is X^WX^w and has red eyes." },
+          { "id": "claim-2", "text": "Males are hemizygous: a son has only one X chromosome, so that single allele determines his eye color." },
+          { "id": "claim-3", "text": "As traced in the diagram, the sons of this cross have red eyes." }
+        ]
+      },
+      "visual_spec_correct": {
+        "type": "cross",
+        "parents": [
+          { "id": "mother", "title": "Mother", "pheno": "white eyes", "eye": "light", "chromosomes": [{ "id": "chr-m1", "label": "X^w", "kind": "X" }, { "id": "chr-m2", "label": "X^w", "kind": "X" }] },
+          { "id": "father", "title": "Father", "pheno": "red eyes", "eye": "dark", "chromosomes": [{ "id": "chr-f1", "label": "X^W", "kind": "X" }, { "id": "chr-f2", "label": "Y", "kind": "Y" }] }
+        ],
+        "offspring": [
+          { "id": "daughter", "title": "Daughters", "pheno": "red eyes", "eye": "dark", "chromosomes": [{ "id": "chr-d1", "label": "X^w", "kind": "X" }, { "id": "chr-d2", "label": "X^W", "kind": "X" }] },
+          { "id": "son", "title": "Sons", "pheno": "white eyes", "eye": "light", "chromosomes": [{ "id": "chr-s1", "label": "X^w", "kind": "X" }, { "id": "chr-s2", "label": "Y", "kind": "Y" }] }
+        ],
+        "arrows": [
+          { "id": "arrow-1", "from": "chr-m1", "to": "chr-d1", "label": "mother's X^w to daughter" },
+          { "id": "arrow-2", "from": "chr-f1", "to": "chr-d2", "label": "father's X^W to daughter" },
+          { "id": "arrow-3", "from": "chr-m2", "to": "chr-s1", "label": "mother's X^w to son" },
+          { "id": "arrow-4", "from": "chr-f2", "to": "chr-s2", "label": "father's Y to son" }
+        ],
+        "claims": [
+          { "id": "claim-1", "text": "Daughters receive one X chromosome from each parent, so every daughter is X^WX^w and has red eyes." },
+          { "id": "claim-2", "text": "Males are hemizygous: a son has only one X chromosome, so that single allele determines his eye color." },
+          { "id": "claim-3", "text": "A son receives his X from his mother and his Y from his father, so every son is X^wY and has white eyes." }
+        ]
+      },
+      "is_flawed": true,
+      "error_target": "arrow-3",
+      "alt_targets": ["offspring-son", "claim-3"],
+      "misconception": "Sex-linkage direction: thinks sons inherit their X chromosome from their father",
+      "misconception_tag": "sex-linkage direction",
+      "principle": "Males are hemizygous and receive their single X from their mother; the father gives sons a Y",
+      "principle_ids": ["xlinked"],
+      "correction": "The son's X comes from his mother (X^w); the father contributes the Y. All sons are X^wY with white eyes; all daughters are X^WX^w with red eyes.",
+      "textbook_evidence": "§12.2, 'X-Linked Traits' (Drosophila white-eye cross, figure # to confirm): males are hemizygous for X-linked genes; a son receives his X from his mother, so a white-eyed female crossed with a red-eyed male gives white-eyed sons and red-eyed daughters.",
+      "verify_claims": [
+        "§12.2 uses X^W (red, wild type) and X^w (white) notation",
+        "§12.2 shows or describes the white-eyed female × red-eyed male cross and its outcome",
+        "§12.2 uses the term 'hemizygous'"
+      ],
+      "difficulty": 3,
+      "variant_of": null,
+      "verified": false
+    },
+    {
+      "id": "12.2-pedigree-08",
+      "concept": "Pedigree analysis",
+      "learning_objective": "Infer the mode of inheritance and carrier genotypes from a pedigree",
+      "scenario": "An AI tutor analyzed a family pedigree for a rare inherited condition. Two unaffected parents have three children, and one son is affected.",
+      "format": "pedigree",
+      "visual_spec": {
+        "type": "pedigree",
+        "generations": [
+          { "members": [
+            { "id": "I-1", "sex": "M", "affected": false, "label": "aa" },
+            { "id": "I-2", "sex": "F", "affected": false, "label": "aa" }
+          ] },
+          { "members": [
+            { "id": "II-1", "sex": "F", "affected": false, "label": "aa" },
+            { "id": "II-2", "sex": "M", "affected": true, "label": "Aa" },
+            { "id": "II-3", "sex": "M", "affected": false, "label": "aa" }
+          ] }
+        ],
+        "matings": [{ "parents": ["I-1", "I-2"], "children": ["II-1", "II-2", "II-3"] }],
+        "claims": [
+          { "id": "claim-1", "text": "Neither parent (I-1, I-2) shows the condition, but their son II-2 does." },
+          { "id": "claim-2", "text": "The condition must be dominant: II-2 is affected, so he carries a dominant allele (Aa), while his unaffected parents are both aa." },
+          { "id": "claim-3", "text": "The unaffected siblings II-1 and II-3 are also aa." }
+        ]
+      },
+      "visual_spec_correct": {
+        "type": "pedigree",
+        "generations": [
+          { "members": [
+            { "id": "I-1", "sex": "M", "affected": false, "label": "Aa" },
+            { "id": "I-2", "sex": "F", "affected": false, "label": "Aa" }
+          ] },
+          { "members": [
+            { "id": "II-1", "sex": "F", "affected": false, "label": "AA or Aa" },
+            { "id": "II-2", "sex": "M", "affected": true, "label": "aa" },
+            { "id": "II-3", "sex": "M", "affected": false, "label": "AA or Aa" }
+          ] }
+        ],
+        "matings": [{ "parents": ["I-1", "I-2"], "children": ["II-1", "II-2", "II-3"] }],
+        "claims": [
+          { "id": "claim-1", "text": "Neither parent (I-1, I-2) shows the condition, but their son II-2 does." },
+          { "id": "claim-2", "text": "The condition is recessive: II-2 is aa, so each unaffected parent must carry one hidden a allele (both are Aa carriers)." },
+          { "id": "claim-3", "text": "The unaffected siblings II-1 and II-3 are AA or Aa." }
+        ]
+      },
+      "is_flawed": true,
+      "error_target": "claim-2",
+      "alt_targets": ["individual-I-1", "individual-I-2", "individual-II-2"],
+      "misconception": "Genotype/phenotype confusion: assumes unaffected parents cannot carry the allele, so a 'new' trait must be dominant",
+      "misconception_tag": "genotype-phenotype confusion",
+      "principle": "A recessive allele can be hidden in unaffected heterozygous carriers; unaffected parents with an affected child indicates recessive inheritance",
+      "principle_ids": ["dominance"],
+      "correction": "The pattern indicates autosomal recessive inheritance: II-2 is aa, and both unaffected parents are Aa carriers. A dominant allele could not appear in a child of two aa parents.",
+      "textbook_evidence": "§12.2, pedigree analysis (alkaptonuria example, figure # to confirm): a recessive trait can appear in the child of unaffected parents, who must be heterozygous carriers; recessive alleles are masked in heterozygotes.",
+      "verify_claims": [
+        "§12.2 includes a pedigree example (alkaptonuria) and the inference that unaffected parents of an affected child are heterozygous",
+        "Autosomal assumption: §12.2 example does not involve sex-linkage (confirm before calling it 'autosomal' in feedback)"
+      ],
+      "difficulty": 3,
+      "variant_of": "12.2-punnett-01",
+      "verified": false
+    },
+    {
+      "id": "12.2-lethal-09",
+      "concept": "Lethal alleles",
+      "learning_objective": "Predict surviving-offspring ratios when an allele is recessive lethal",
+      "scenario": "Two animals are both carriers (Aa) of a recessive lethal allele a: embryos with genotype aa do not survive. An AI tutor charted the expected surviving offspring.",
+      "format": "chart",
+      "visual_spec": {
+        "type": "bar",
+        "title": "Expected surviving offspring (from 400 fertilized eggs)",
+        "y_label": "Number of surviving offspring",
+        "y_max": 250,
+        "bars": [
+          { "id": "bar-1", "label": "AA", "sub": "non-carrier", "value": 100, "fill": "gold" },
+          { "id": "bar-2", "label": "Aa", "sub": "carrier", "value": 200, "fill": "hatch" },
+          { "id": "bar-3", "label": "aa", "sub": "homozygous recessive", "value": 100, "fill": "slate" }
+        ],
+        "claims": [
+          { "id": "claim-1", "text": "Both parents are heterozygous carriers (Aa) of the recessive lethal allele a." },
+          { "id": "claim-2", "text": "Among the surviving offspring, the expected ratio is 3 with the dominant phenotype : 1 with the recessive phenotype." },
+          { "id": "claim-3", "text": "Carriers (Aa) survive because a is recessive: one A allele is enough for normal development." }
+        ]
+      },
+      "visual_spec_correct": {
+        "type": "bar",
+        "title": "Expected surviving offspring (from 400 fertilized eggs)",
+        "y_label": "Number of surviving offspring",
+        "y_max": 250,
+        "bars": [
+          { "id": "bar-1", "label": "AA", "sub": "non-carrier", "value": 100, "fill": "gold" },
+          { "id": "bar-2", "label": "Aa", "sub": "carrier", "value": 200, "fill": "hatch" },
+          { "id": "bar-3", "label": "aa", "sub": "not viable", "value": 0, "fill": "slate" }
+        ],
+        "claims": [
+          { "id": "claim-1", "text": "Both parents are heterozygous carriers (Aa) of the recessive lethal allele a." },
+          { "id": "claim-2", "text": "aa embryos do not survive, so survivors are 1 AA : 2 Aa: two-thirds of the surviving offspring are carriers." },
+          { "id": "claim-3", "text": "Carriers (Aa) survive because a is recessive: one A allele is enough for normal development." }
+        ]
+      },
+      "is_flawed": true,
+      "error_target": "bar-3",
+      "alt_targets": ["claim-2"],
+      "misconception": "Applies the standard 3:1 ratio without removing the lethal genotype",
+      "misconception_tag": "ignores lethality in ratios",
+      "principle": "Lethal alleles: homozygous recessive lethal offspring are absent, so survivors are 1 AA : 2 Aa (2:1)",
+      "principle_ids": ["lethal"],
+      "correction": "aa offspring die, so the survivors are about 100 AA : 200 Aa (1 : 2). Two-thirds of survivors are carriers and none show the recessive phenotype.",
+      "textbook_evidence": "§12.2, 'Lethality': a cross between heterozygous carriers of a recessive lethal allele gives surviving offspring in a 2 : 1 ratio (carriers : non-carriers) because homozygous recessive offspring do not survive.",
+      "verify_claims": [
+        "§12.2 discusses recessive lethal alleles and the resulting 2:1 ratio among survivors",
+        "Whether §12.2 frames the ratio as 2 heterozygous : 1 homozygous dominant (wording)"
+      ],
+      "difficulty": 3,
+      "variant_of": null,
+      "verified": false
+    },
+    {
+      "id": "12.2-genopheno-10",
+      "concept": "Genotype vs. phenotype",
+      "learning_objective": "Explain how individuals with the same phenotype can differ in genotype",
+      "scenario": "A student asked an AI tutor whether two plants that look identical must be genetically identical. Here is its answer.",
+      "format": "text",
+      "visual_spec": {
+        "type": "text",
+        "claims": [
+          { "id": "claim-1", "text": "Two plants with the same phenotype can have different genotypes." },
+          { "id": "claim-2", "text": "For example, a pea plant with genotype YY and one with genotype Yy both produce yellow seeds." },
+          { "id": "claim-3", "text": "This happens because the dominant Y allele masks the recessive y allele in the heterozygote." },
+          { "id": "claim-4", "text": "Only a plant with two recessive alleles (yy) shows the green phenotype." },
+          { "id": "claim-5", "text": "A test cross with a yy plant can tell the YY and Yy plants apart." }
+        ]
+      },
+      "visual_spec_correct": null,
+      "is_flawed": false,
+      "error_target": "claim-3",
+      "alt_targets": ["claim-2"],
+      "misconception": "If rejected: believing phenotype directly reveals genotype",
+      "misconception_tag": "genotype-phenotype confusion",
+      "principle": "Dominance: the dominant allele masks the recessive in a heterozygote, so YY and Yy share a phenotype",
+      "principle_ids": ["dominance"],
+      "correction": "No correction needed. YY and Yy plants are both yellow because Y is dominant; only yy is green, and a test cross distinguishes YY from Yy.",
+      "textbook_evidence": "§12.2, 'Phenotypes and Genotypes' and dominant/recessive discussion: an organism's observable traits (phenotype) do not always reveal its alleles (genotype); a heterozygote shows the dominant phenotype.",
+      "verify_claims": [
+        "§12.2 definitions of phenotype and genotype",
+        "§12.2 states that individuals with the same phenotype can have different genotypes"
+      ],
+      "difficulty": 1,
+      "variant_of": null,
+      "verified": false
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critical Lens Sign In</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="card auth">
+    <h1>Critical Lens</h1>
+    <p class="note" style="margin:0">AI Critique Workbench · OpenStax Biology 2e §12.2</p>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-in" aria-selected="true">Sign in</button>
+      <button type="button" role="tab" id="tab-up" aria-selected="false">Create account</button>
+    </div>
+    <form id="form" novalidate>
+      <div id="up-only" hidden>
+        <label class="f" for="name">Your name</label>
+        <input type="text" id="name" autocomplete="name">
+      </div>
+      <label class="f" for="email">Email</label>
+      <input type="text" id="email" inputmode="email" autocomplete="email">
+      <label class="f" for="password">Password <span id="pw-hint" hidden>· at least 8 characters</span></label>
+      <input type="password" id="password" autocomplete="current-password" style="width:100%;border:1px solid #cfd6df;border-radius:8px;padding:8px 10px">
+      <div id="code-wrap" hidden>
+        <label class="f" for="code">Class code <span>· from your instructor</span></label>
+        <input type="text" id="code" autocomplete="off" style="text-transform:uppercase">
+        <p class="note" style="margin:6px 0 0">Instructors: enter the instructor code here instead.</p>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+      <div class="next-row"><button class="btn btn-primary" type="submit" id="go">Sign in</button></div>
+    </form>
+  </section>
+</main>
+<script src="/render.js"></script>
+<script src="/common.js"></script>
+<script src="/login.js"></script>
+</body>
+</html>

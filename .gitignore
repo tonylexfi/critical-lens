@@ -1,0 +1,9 @@
+# Database: holds accounts, answers and the instructor sign-up code
+app/data/
+*.db
+*.db-wal
+*.db-shm
+node_modules/
+.DS_Store
+items_imported.json
+upgrade_candidates.md

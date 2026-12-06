@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Item Review Form</title>
+<style>
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --bg: #f5f6f8; --surface: #fff; --ink: #1f2733; --muted: #5a6577; --line: #dde2e9; --accent: #1d4ed8;
+  --bad: #9f1239; --warn: #92400e; --warn-soft: #fdf3dc;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; }
+h1 { font-family: var(--font-serif); font-weight: 600; font-size: 28px; margin: 0 0 6px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 640px) { .who { grid-template-columns: 1fr; } }
+label.f { display: block; font-size: 13.5px; font-weight: 600; margin: 12px 0 4px; }
+label.f .r { color: var(--bad); }
+input[type=text], select, textarea { width: 100%; border: 1px solid #cfd6df; border-radius: 8px; padding: 8px 10px; background: #fff; }
+textarea { min-height: 70px; resize: vertical; }
+textarea.invalid, input.invalid, select.invalid { border-color: var(--bad); background: #fff7f9; }
+.chip { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: #eef1f5; color: #3b4656; margin-right: 6px; }
+.chip-unverified { background: var(--warn-soft); color: var(--warn); border: 1px solid #f0d58f; }
+.scenario { margin: 10px 0 12px; }
+.ai-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: #fcfcfd; }
+.ai-text { border-top: 1px solid var(--line); padding-top: 12px; }
+details { margin: 12px 0 4px; border: 1px dashed #c8d0db; border-radius: 8px; padding: 8px 12px; background: #fafbfc; }
+summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+details dl { margin: 8px 0 0; font-size: 14px; }
+details dt { font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 8px; }
+details dd { margin: 2px 0 0; }
+.diff { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+.diff label { display: inline-flex; gap: 5px; align-items: center; }
+.skip { font-size: 13.5px; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; }
+.card.skipped .fields { opacity: .4; pointer-events: none; }
+.bar { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); }
+.bar .in { max-width: 980px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.bar .msg { flex: 1; font-size: 13.5px; color: var(--muted); min-width: 200px; }
+.bar .msg.err { color: var(--bad); }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.note { color: var(--muted); font-size: 13.5px; }
+/*BEGIN:RENDER_CSS*/
+/* Visual styles shared by index.html and feedback-form.html (inlined by build.js). */
+.vis { margin: 0 0 14px; display: flex; justify-content: center; }
+.vis-svg { height: auto; overflow: visible; font-family: var(--font-ui); }
+.vis-svg text { fill: #1f2733; stroke: none; pointer-events: none; }
+.t-lab { font-size: 14px; font-weight: 600; fill: #3b4656 !important; }
+.t-allele { font-size: 20px; font-weight: 700; font-family: var(--font-serif); }
+.t-geno { font-size: 22px; font-weight: 700; font-family: var(--font-serif); }
+.t-geno-sm { font-size: 15px; font-weight: 700; font-family: var(--font-serif); }
+.t-node { font-size: 14px; font-weight: 600; }
+.t-small { font-size: 12.5px; fill: #3b4656 !important; }
+.t-tiny { font-size: 11.5px; fill: #4a5568 !important; }
+.t-glyph { font-size: 10px; font-weight: 700; }
+.gamete { fill: #f4f6f9; stroke: #7b8796; stroke-width: 1.5; }
+.box { stroke: #4a5568; stroke-width: 1.5; }
+.node { fill: #fbfcfd; stroke: #7b8796; stroke-width: 1.5; }
+.sym { stroke: #26303d; stroke-width: 2; }
+.pline { stroke: #26303d; stroke-width: 2; }
+.arrow { stroke: #4a5568; stroke-width: 2.25; }
+.arrow-tag { fill: #ffffff; stroke: #d3d9e1; }
+.hit-line { stroke: transparent; stroke-width: 18; fill: none; }
+.hit { fill: transparent; }
+.gridline { stroke: #e6eaef; }
+.axis { stroke: #4a5568; stroke-width: 1.5; }
+.bar { stroke: #4a5568; stroke-width: 1.5; }
+.zero { stroke: #4a5568; stroke-width: 3; }
+.rbc { fill: #f3dddd; stroke: #9a6262; stroke-width: 2.5; }
+.rbc-in { fill: #f8eaea; stroke: #d4aeae; stroke-dasharray: 4 4; }
+.stalk { stroke: #9a6262; stroke-width: 2; }
+.glyph { stroke: #3b4656; stroke-width: 1.5; }
+.chrom { fill: #e8ecf2; stroke: #4a5568; stroke-width: 1.5; }
+.chrom-y { fill: #d5dbe4; }
+.eye { stroke: #26303d; stroke-width: 1.5; }
+
+/* AI explanation prose; each sentence is a selectable span */
+.ai-prose { margin: 0; line-height: 1.75; font-size: 16px; font-family: var(--font-serif); color: #1f2733; }
+.ai-prose-lg { font-size: 17.5px; }
+.ai-prose .sel { border-radius: 4px; }
+.ai-prose .hl-text { padding: 1px 2px; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+/* Interaction states. Selected = solid blue; intended answer (feedback only) = dashed orange.
+   Distinguished by line style as well as hue. */
+.interactive .sel { cursor: pointer; outline: none; }
+.interactive .sel:hover .hl { stroke: #5b7fc7; stroke-width: 3; }
+.interactive .sel:hover .hl-text { background: #eef3fc; }
+.interactive .sel:focus-visible .hl { stroke: #1d4ed8; stroke-width: 3.5; stroke-dasharray: 3 3; }
+.interactive .sel:focus-visible .hl-text { outline: 2px dashed #1d4ed8; outline-offset: 1px; }
+.sel.is-selected .hl { stroke: #1d4ed8 !important; stroke-width: 4 !important; stroke-dasharray: none !important; }
+.sel.is-selected .hl-text { background: #dbe6fb; box-shadow: inset 0 -2px 0 #1d4ed8; }
+.sel.is-selected rect.hit { fill: rgba(29, 78, 216, .06); }
+.sel.is-selected .hit-line { stroke: rgba(29, 78, 216, .14); }
+.sel.is-answer .hl { stroke: #c2410c !important; stroke-width: 4 !important; stroke-dasharray: 7 4 !important; }
+.sel.is-answer .hl-text { background: #fdecdf; box-shadow: inset 0 -2px 0 #c2410c; }
+.sel.is-answer rect.hit { fill: rgba(194, 65, 12, .06); stroke: #c2410c; stroke-dasharray: 5 4; }
+.sel.is-answer.is-selected .hl { stroke: #6d28d9 !important; }
+
+sup { font-size: .72em; line-height: 0; vertical-align: .45em; }
+
+/*END:RENDER_CSS*/
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Item review: written feedback</h1>
+  <p class="note">For biology students and subject-matter experts reviewing Critical Lens items (OpenStax Biology 2e §12.2). We want your reasoning in words, not scores. The written fields are required for every item you review; tick “Skip this item” for any you can't assess. Your draft is kept in this browser until you export.</p>
+  <section class="card who">
+    <div><label class="f" for="r-name">Your name or initials <span class="r">*</span></label><input type="text" id="r-name" autocomplete="off"></div>
+    <div><label class="f" for="r-role">Role <span class="r">*</span></label>
+      <select id="r-role"><option value="">Choose…</option><option>Biology student</option><option>Peer (non-biology)</option><option>Subject-matter expert</option><option>Instructor</option></select></div>
+  </section>
+  <div id="items"></div>
+</main>
+<div class="bar"><div class="in">
+  <span class="msg" id="msg" aria-live="polite"></span>
+  <button class="btn" type="button" id="clear">Clear draft</button>
+  <button class="btn" type="button" id="csv">Export CSV</button>
+  <button class="btn btn-primary" type="button" id="json">Export JSON</button>
+</div></div>
+
+<script>/*BEGIN:ITEMS*/
+window.CL_ITEMS = {"meta":{"bank":"Critical Lens seed bank","source":"OpenStax Biology 2e, Section 12.2 Characteristics and Traits","version":"0.1.0","note":"verified=false on every item until a human checks it against the §12.2 text. visual_spec_correct is the accurate re-render shown at feedback time (null for accurate items). alt_targets are other elements that also count as a correct mark."},"principles":[{"id":"dominance","label":"Dominance masks the recessive allele","detail":"In a heterozygote the dominant allele masks the recessive one, so different genotypes (YY, Yy) can share a phenotype."},{"id":"ratios","label":"Genotypic vs. phenotypic ratio","detail":"A monohybrid Yy × Yy cross gives a 1:2:1 genotypic ratio but a 3:1 phenotypic ratio under complete dominance."},{"id":"testcross","label":"Test cross reveals an unknown genotype","detail":"Crossing a dominant-phenotype individual with a homozygous recessive shows whether it carries a recessive allele."},{"id":"incomplete","label":"Incomplete dominance (no blending)","detail":"The heterozygote is intermediate, but the two alleles stay distinct and reappear in the next generation."},{"id":"codominance","label":"Codominance","detail":"Both alleles are fully and simultaneously expressed in the heterozygote."},{"id":"multiple","label":"Multiple alleles: population vs. individual","detail":"A population can carry many alleles of a gene, but a diploid individual carries at most two."},{"id":"xlinked","label":"X-linkage and hemizygous males","detail":"Males have one X (hemizygous) and receive it from their mother; their Y comes from their father."},{"id":"lethal","label":"Lethal alleles change surviving ratios","detail":"Offspring with a lethal genotype do not survive, so they are missing from the ratio of surviving offspring."}],"items":[{"id":"12.2-punnett-01","concept":"Monohybrid cross ratios","learning_objective":"Use a Punnett square to predict genotype and phenotype proportions","scenario":"A student asked an AI tutor to work through the F2 generation of Mendel's pea seed-color cross. Both parents are heterozygous (Yy); Y (yellow) is dominant to y (green). Here is the tutor's Punnett square and summary.","format":"punnett","visual_spec":{"type":"punnett","top_label":"Gametes from parent 1 (Yy)","left_label":"Gametes from parent 2 (Yy)","top":["Y","y"],"left":["Y","y"],"cells":[[{"g":"YY","ph":"yellow"},{"g":"Yy","ph":"yellow"}],[{"g":"Yy","ph":"yellow"},{"g":"yy","ph":"green"}]],"phenotypes":{"yellow":{"fill":"gold","label":"Yellow seeds"},"green":{"fill":"hatch","label":"Green seeds"}},"claims":[{"id":"claim-1","text":"Each Yy parent produces Y and y gametes in equal proportions, giving four equally likely combinations."},{"id":"claim-2","text":"Because the square contains three different genotypes in a 1 : 2 : 1 pattern, the F2 seeds show a phenotypic ratio of 1 : 2 : 1."},{"id":"claim-3","text":"Yy is the most frequent genotype, appearing in half of the offspring."}]},"visual_spec_correct":{"type":"punnett","top_label":"Gametes from parent 1 (Yy)","left_label":"Gametes from parent 2 (Yy)","top":["Y","y"],"left":["Y","y"],"cells":[[{"g":"YY","ph":"yellow"},{"g":"Yy","ph":"yellow"}],[{"g":"Yy","ph":"yellow"},{"g":"yy","ph":"green"}]],"phenotypes":{"yellow":{"fill":"gold","label":"Yellow seeds"},"green":{"fill":"hatch","label":"Green seeds"}},"claims":[{"id":"claim-1","text":"Each Yy parent produces Y and y gametes in equal proportions, giving four equally likely combinations."},{"id":"claim-2","text":"The genotypic ratio is 1 YY : 2 Yy : 1 yy, but YY and Yy plants both have yellow seeds, so the phenotypic ratio is 3 yellow : 1 green."},{"id":"claim-3","text":"Yy is the most frequent genotype, appearing in half of the offspring."}]},"is_flawed":true,"error_target":"claim-2","alt_targets":[],"misconception":"Confuses genotypic ratio with phenotypic ratio","misconception_tag":"genotype-phenotype confusion","principle":"Dominant allele masks recessive; Yy and YY share a phenotype, so three genotypes collapse into two phenotypes","principle_ids":["ratios","dominance"],"correction":"Phenotypic ratio is 3 yellow : 1 green; the 1 : 2 : 1 ratio describes genotypes (1 YY : 2 Yy : 1 yy).","textbook_evidence":"§12.2, Punnett-square discussion of the Yy × Yy seed-color cross (figure # to confirm): the self-cross gives 1 YY : 2 Yy : 1 yy, and because YY and Yy both produce yellow seeds the phenotypic ratio is 3 yellow : 1 green.","verify_claims":["§12.2 uses Y/y for pea seed color, with yellow dominant to green","§12.2 states the F2 genotypic ratio 1:2:1 and phenotypic ratio 3:1 for this cross"],"difficulty":1,"variant_of":null,"verified":false},{"id":"12.2-punnett-02","concept":"Monohybrid cross ratios","learning_objective":"Explain why heterozygous and homozygous dominant individuals share a phenotype","scenario":"Another student asked the same AI tutor about the same Yy × Yy pea cross (Y = yellow, dominant; y = green). Decide whether this version holds up.","format":"punnett","visual_spec":{"type":"punnett","top_label":"Gametes from parent 1 (Yy)","left_label":"Gametes from parent 2 (Yy)","top":["Y","y"],"left":["Y","y"],"cells":[[{"g":"YY","ph":"yellow"},{"g":"Yy","ph":"yellow"}],[{"g":"Yy","ph":"yellow"},{"g":"yy","ph":"green"}]],"phenotypes":{"yellow":{"fill":"gold","label":"Yellow seeds"},"green":{"fill":"hatch","label":"Green seeds"}},"claims":[{"id":"claim-1","text":"Each Yy parent produces Y and y gametes in equal proportions."},{"id":"claim-2","text":"The genotypic ratio of the offspring is 1 YY : 2 Yy : 1 yy."},{"id":"claim-3","text":"The phenotypic ratio is 3 yellow : 1 green, because a plant with a single Y allele has yellow seeds, just like a YY plant."}]},"visual_spec_correct":null,"is_flawed":false,"error_target":"claim-3","alt_targets":["cell-r1c2","cell-r2c1"],"misconception":"If rejected: believing a heterozygote must look different from (or intermediate to) the homozygous dominant","misconception_tag":"genotype-phenotype confusion","principle":"Dominant allele masks recessive; Yy and YY share the yellow phenotype","principle_ids":["dominance","ratios"],"correction":"No correction needed. The square and summary are accurate: Yy plants are yellow because Y is dominant, so 1 YY : 2 Yy : 1 yy becomes 3 yellow : 1 green.","textbook_evidence":"§12.2, dominant/recessive discussion and the Yy × Yy Punnett square: a heterozygote expresses the dominant phenotype, so YY and Yy are both yellow and the phenotypic ratio is 3 : 1.","verify_claims":["§12.2 states that a heterozygote shows the dominant phenotype (Yy is yellow)"],"difficulty":1,"variant_of":"12.2-punnett-01","verified":false},{"id":"12.2-testcross-03","concept":"Test cross","learning_objective":"Design and interpret a test cross to determine an unknown genotype","scenario":"A student has a yellow-seeded pea plant and doesn't know if it is YY or Yy. An AI tutor produced this decision flowchart and explanation.","format":"diagram","visual_spec":{"type":"flowchart","width":620,"height":420,"nodes":[{"id":"n1","x":190,"y":10,"w":240,"h":56,"text":["Yellow-seeded plant","genotype unknown: YY or Yy?"]},{"id":"n2","x":190,"y":116,"w":240,"h":56,"text":["Cross with a yy plant","(homozygous recessive, green)"]},{"id":"n3","x":20,"y":236,"w":250,"h":56,"text":["All offspring yellow"]},{"id":"n4","x":350,"y":236,"w":250,"h":56,"text":["Some offspring green","(about 1 yellow : 1 green)"]},{"id":"n5","x":20,"y":356,"w":250,"h":56,"text":["Unknown parent is likely YY"]},{"id":"n6","x":350,"y":356,"w":250,"h":56,"text":["Unknown parent is Yy"]}],"arrows":[{"id":"arrow-1","from":"n1","to":"n2","label":"test cross"},{"id":"arrow-2","from":"n2","to":"n3","label":"outcome A"},{"id":"arrow-3","from":"n2","to":"n4","label":"outcome B"},{"id":"arrow-4","from":"n3","to":"n5","label":"no y revealed"},{"id":"arrow-5","from":"n4","to":"n6","label":"unknown carries y"}],"claims":[{"id":"claim-1","text":"To find out whether a yellow-seeded plant is YY or Yy, cross it with a green-seeded yy plant."},{"id":"claim-2","text":"The yy tester can only pass on y, so each offspring's phenotype reveals which allele came from the unknown parent."},{"id":"claim-3","text":"If any offspring are green, the unknown parent must carry a y allele and is therefore Yy."}]},"visual_spec_correct":null,"is_flawed":false,"error_target":"claim-2","alt_targets":["arrow-5","claim-3","node-n2","arrow-1"],"misconception":"If rejected: thinking a test cross uses a homozygous dominant or heterozygous tester, or that green offspring could come from a YY parent","misconception_tag":"test-cross logic","principle":"Test cross: a homozygous recessive tester contributes only recessive alleles, so any recessive offspring reveal a heterozygous parent","principle_ids":["testcross"],"correction":"No correction needed. Crossing with yy is the correct test cross; any green (yy) offspring prove the unknown parent contributed a y, so it is Yy.","textbook_evidence":"§12.2, 'Test Cross' (figure # to confirm): the dominant-phenotype organism is crossed with a homozygous recessive; if any offspring show the recessive phenotype the parent is heterozygous, and if all show the dominant phenotype it is likely homozygous dominant.","verify_claims":["§12.2 test cross description: tester is homozygous recessive","§12.2 wording about the 'all dominant offspring' outcome (homozygous dominant vs. 'likely' homozygous dominant)","§12.2 expected ~1:1 ratio for a heterozygous unknown"],"difficulty":2,"variant_of":null,"verified":false},{"id":"12.2-incomplete-04","concept":"Incomplete dominance","learning_objective":"Predict offspring of a cross involving incomplete dominance","scenario":"In snapdragons, flower color shows incomplete dominance: C^RC^R is red, C^WC^W is white and C^RC^W is pink. An AI tutor charted the predicted offspring of a pink × pink cross.","format":"chart","visual_spec":{"type":"bar","title":"Predicted offspring of pink × pink (400 seedlings)","y_label":"Number of offspring","y_max":400,"bars":[{"id":"bar-1","label":"Red","sub":"C^RC^R","value":0,"fill":"dark"},{"id":"bar-2","label":"Pink","sub":"C^RC^W","value":400,"fill":"dots"},{"id":"bar-3","label":"White","sub":"C^WC^W","value":0,"fill":"light"}],"claims":[{"id":"claim-1","text":"Pink snapdragons are heterozygous (C^RC^W): neither allele is completely dominant, so the heterozygote has an intermediate color."},{"id":"claim-2","text":"Because the red and white alleles have blended into a single pink form in the parents, every offspring of a pink × pink cross is pink."}]},"visual_spec_correct":{"type":"bar","title":"Predicted offspring of pink × pink (400 seedlings)","y_label":"Number of offspring","y_max":400,"bars":[{"id":"bar-1","label":"Red","sub":"C^RC^R","value":100,"fill":"dark"},{"id":"bar-2","label":"Pink","sub":"C^RC^W","value":200,"fill":"dots"},{"id":"bar-3","label":"White","sub":"C^WC^W","value":100,"fill":"light"}],"claims":[{"id":"claim-1","text":"Pink snapdragons are heterozygous (C^RC^W): neither allele is completely dominant, so the heterozygote has an intermediate color."},{"id":"claim-2","text":"Each pink parent still passes on either C^R or C^W unchanged, so a pink × pink cross gives 1 red : 2 pink : 1 white."}]},"is_flawed":true,"error_target":"bar-2","alt_targets":["bar-1","bar-3","claim-2"],"misconception":"Blending inheritance: thinks alleles merge in the heterozygote and cannot separate again","misconception_tag":"blending inheritance","principle":"Incomplete dominance: the heterozygote is intermediate, but alleles remain distinct and segregate","principle_ids":["incomplete"],"correction":"Pink × pink (C^RC^W × C^RC^W) gives 1 red : 2 pink : 1 white (about 100 : 200 : 100 of 400). The alleles do not blend; red and white reappear.","textbook_evidence":"§12.2, 'Incomplete Dominance' (snapdragon example, figure # to confirm): C^RC^W heterozygotes are pink; crossing heterozygotes gives a 1 : 2 : 1 ratio of red : pink : white, showing the alleles were not blended.","verify_claims":["§12.2 uses snapdragon (Antirrhinum majus) and the C^RC^W notation","§12.2 states the 1 red : 2 pink : 1 white result of a heterozygote cross"],"difficulty":2,"variant_of":null,"verified":false},{"id":"12.2-codominance-05","concept":"Codominance","learning_objective":"Distinguish codominance from incomplete dominance","scenario":"A student asked an AI tutor to draw the surface of a red blood cell from a person with MN blood type (genotype L^ML^N).","format":"diagram","visual_spec":{"type":"cell","cell_label":"Red blood cell, genotype L^ML^N","antigens":[{"type":"MN","count":8}],"types":{"M":{"shape":"triangle","fill":"gold","label":"M antigen","short":"M"},"N":{"shape":"square","fill":"blue","label":"N antigen","short":"N"},"MN":{"shape":"diamond","fill":"rose","label":"MN antigen","short":"MN"}},"claims":[{"id":"claim-1","text":"This person inherited an L^M allele from one parent and an L^N allele from the other."},{"id":"claim-2","text":"The diagram shows the antigens displayed on the surface of this person's red blood cells."},{"id":"claim-3","text":"The MN blood group is a classic example of codominance."}]},"visual_spec_correct":{"type":"cell","cell_label":"Red blood cell, genotype L^ML^N","antigens":[{"type":"M","count":4},{"type":"N","count":4}],"types":{"M":{"shape":"triangle","fill":"gold","label":"M antigen","short":"M"},"N":{"shape":"square","fill":"blue","label":"N antigen","short":"N"},"MN":{"shape":"diamond","fill":"rose","label":"MN antigen","short":"MN"}},"claims":[{"id":"claim-1","text":"This person inherited an L^M allele from one parent and an L^N allele from the other."},{"id":"claim-2","text":"The diagram shows the antigens displayed on the surface of this person's red blood cells."},{"id":"claim-3","text":"The MN blood group is a classic example of codominance."}]},"is_flawed":true,"error_target":"antigen-MN","alt_targets":[],"misconception":"Treats codominance like blending: expects one intermediate product instead of both allele products","misconception_tag":"codominance as blending","principle":"Codominance: both alleles are expressed; L^ML^N cells carry both M and N antigens","principle_ids":["codominance"],"correction":"An L^ML^N heterozygote expresses both alleles: its red blood cells carry M antigens and N antigens side by side. There is no single intermediate 'MN' molecule.","textbook_evidence":"§12.2, 'Codominance' (MN blood group): in L^ML^N heterozygotes both alleles are expressed, so the red blood cells carry both M and N antigens on their surface.","verify_claims":["§12.2 uses the MN blood group with L^M/L^N notation as its codominance example","§12.2 says L^ML^N cells display both M and N antigens"],"difficulty":2,"variant_of":null,"verified":false},{"id":"12.2-multiallele-06","concept":"Multiple alleles","learning_objective":"Distinguish alleles present in a population from alleles carried by an individual","scenario":"A student asked an AI tutor to explain rabbit coat color. Read the tutor's explanation carefully.","format":"text","visual_spec":{"type":"text","claims":[{"id":"claim-1","text":"Rabbit coat color is controlled by one gene with four common alleles: C (full color), c^{ch} (chinchilla), c^h (himalayan) and c (albino)."},{"id":"claim-2","text":"These alleles form a dominance series: C > c^{ch} > c^h > c."},{"id":"claim-3","text":"A rabbit with genotype c^hc has a himalayan coat, because c^h is dominant to c."},{"id":"claim-4","text":"A full-color rabbit can carry all four alleles at once, which is how it can pass any of the four coat colors to its offspring."},{"id":"claim-5","text":"When a gene has more than two alleles in a population, it is said to have multiple alleles."}]},"visual_spec_correct":{"type":"text","claims":[{"id":"claim-1","text":"Rabbit coat color is controlled by one gene with four common alleles: C (full color), c^{ch} (chinchilla), c^h (himalayan) and c (albino)."},{"id":"claim-2","text":"These alleles form a dominance series: C > c^{ch} > c^h > c."},{"id":"claim-3","text":"A rabbit with genotype c^hc has a himalayan coat, because c^h is dominant to c."},{"id":"claim-4","text":"Each rabbit is diploid, so it carries at most two of these alleles; all four exist only across the population. A full-color Cc rabbit, for example, can pass on only C or c."},{"id":"claim-5","text":"When a gene has more than two alleles in a population, it is said to have multiple alleles."}]},"is_flawed":true,"error_target":"claim-4","alt_targets":[],"misconception":"Population vs. individual: assumes an individual holds every allele that exists in the population","misconception_tag":"population vs. individual","principle":"Multiple alleles exist in the population, but a diploid individual carries at most two","principle_ids":["multiple"],"correction":"A diploid rabbit carries at most two coat-color alleles. All four alleles exist only across the population.","textbook_evidence":"§12.2, 'Multiple Alleles' (rabbit coat color, figure # to confirm): many alleles of one gene may exist in a population, but each diploid individual has only two alleles of the gene; dominance runs C > c^{ch} > c^h > c.","verify_claims":["§12.2 allele notation for rabbit coat color (C vs. C^+, c^{ch}, c^h, c) and their names","§12.2 dominance order C > c^{ch} > c^h > c","§12.2 explicitly states a diploid individual has only two alleles"],"difficulty":2,"variant_of":null,"verified":false},{"id":"12.2-xlinked-07","concept":"X-linked traits","learning_objective":"Trace X-linked alleles from parents to sons and daughters","scenario":"In fruit flies the eye-color gene is on the X chromosome; red (X^W) is dominant to white (X^w). An AI tutor traced a cross between a white-eyed female (X^wX^w) and a red-eyed male (X^WY).","format":"diagram","visual_spec":{"type":"cross","parents":[{"id":"mother","title":"Mother","pheno":"white eyes","eye":"light","chromosomes":[{"id":"chr-m1","label":"X^w","kind":"X"},{"id":"chr-m2","label":"X^w","kind":"X"}]},{"id":"father","title":"Father","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-f1","label":"X^W","kind":"X"},{"id":"chr-f2","label":"Y","kind":"Y"}]}],"offspring":[{"id":"daughter","title":"Daughters","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-d1","label":"X^w","kind":"X"},{"id":"chr-d2","label":"X^W","kind":"X"}]},{"id":"son","title":"Sons","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-s1","label":"X^W","kind":"X"},{"id":"chr-s2","label":"Y","kind":"Y"}]}],"arrows":[{"id":"arrow-1","from":"chr-m1","to":"chr-d1","label":"mother's X^w to daughter"},{"id":"arrow-2","from":"chr-f1","to":"chr-d2","label":"father's X^W to daughter"},{"id":"arrow-3","from":"chr-f1","to":"chr-s1","label":"father's X^W to son"},{"id":"arrow-4","from":"chr-f2","to":"chr-s2","label":"father's Y to son"}],"claims":[{"id":"claim-1","text":"Daughters receive one X chromosome from each parent, so every daughter is X^WX^w and has red eyes."},{"id":"claim-2","text":"Males are hemizygous: a son has only one X chromosome, so that single allele determines his eye color."},{"id":"claim-3","text":"As traced in the diagram, the sons of this cross have red eyes."}]},"visual_spec_correct":{"type":"cross","parents":[{"id":"mother","title":"Mother","pheno":"white eyes","eye":"light","chromosomes":[{"id":"chr-m1","label":"X^w","kind":"X"},{"id":"chr-m2","label":"X^w","kind":"X"}]},{"id":"father","title":"Father","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-f1","label":"X^W","kind":"X"},{"id":"chr-f2","label":"Y","kind":"Y"}]}],"offspring":[{"id":"daughter","title":"Daughters","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-d1","label":"X^w","kind":"X"},{"id":"chr-d2","label":"X^W","kind":"X"}]},{"id":"son","title":"Sons","pheno":"white eyes","eye":"light","chromosomes":[{"id":"chr-s1","label":"X^w","kind":"X"},{"id":"chr-s2","label":"Y","kind":"Y"}]}],"arrows":[{"id":"arrow-1","from":"chr-m1","to":"chr-d1","label":"mother's X^w to daughter"},{"id":"arrow-2","from":"chr-f1","to":"chr-d2","label":"father's X^W to daughter"},{"id":"arrow-3","from":"chr-m2","to":"chr-s1","label":"mother's X^w to son"},{"id":"arrow-4","from":"chr-f2","to":"chr-s2","label":"father's Y to son"}],"claims":[{"id":"claim-1","text":"Daughters receive one X chromosome from each parent, so every daughter is X^WX^w and has red eyes."},{"id":"claim-2","text":"Males are hemizygous: a son has only one X chromosome, so that single allele determines his eye color."},{"id":"claim-3","text":"A son receives his X from his mother and his Y from his father, so every son is X^wY and has white eyes."}]},"is_flawed":true,"error_target":"arrow-3","alt_targets":["offspring-son","claim-3"],"misconception":"Sex-linkage direction: thinks sons inherit their X chromosome from their father","misconception_tag":"sex-linkage direction","principle":"Males are hemizygous and receive their single X from their mother; the father gives sons a Y","principle_ids":["xlinked"],"correction":"The son's X comes from his mother (X^w); the father contributes the Y. All sons are X^wY with white eyes; all daughters are X^WX^w with red eyes.","textbook_evidence":"§12.2, 'X-Linked Traits' (Drosophila white-eye cross, figure # to confirm): males are hemizygous for X-linked genes; a son receives his X from his mother, so a white-eyed female crossed with a red-eyed male gives white-eyed sons and red-eyed daughters.","verify_claims":["§12.2 uses X^W (red, wild type) and X^w (white) notation","§12.2 shows or describes the white-eyed female × red-eyed male cross and its outcome","§12.2 uses the term 'hemizygous'"],"difficulty":3,"variant_of":null,"verified":false},{"id":"12.2-pedigree-08","concept":"Pedigree analysis","learning_objective":"Infer the mode of inheritance and carrier genotypes from a pedigree","scenario":"An AI tutor analyzed a family pedigree for a rare inherited condition. Two unaffected parents have three children, and one son is affected.","format":"pedigree","visual_spec":{"type":"pedigree","generations":[{"members":[{"id":"I-1","sex":"M","affected":false,"label":"aa"},{"id":"I-2","sex":"F","affected":false,"label":"aa"}]},{"members":[{"id":"II-1","sex":"F","affected":false,"label":"aa"},{"id":"II-2","sex":"M","affected":true,"label":"Aa"},{"id":"II-3","sex":"M","affected":false,"label":"aa"}]}],"matings":[{"parents":["I-1","I-2"],"children":["II-1","II-2","II-3"]}],"claims":[{"id":"claim-1","text":"Neither parent (I-1, I-2) shows the condition, but their son II-2 does."},{"id":"claim-2","text":"The condition must be dominant: II-2 is affected, so he carries a dominant allele (Aa), while his unaffected parents are both aa."},{"id":"claim-3","text":"The unaffected siblings II-1 and II-3 are also aa."}]},"visual_spec_correct":{"type":"pedigree","generations":[{"members":[{"id":"I-1","sex":"M","affected":false,"label":"Aa"},{"id":"I-2","sex":"F","affected":false,"label":"Aa"}]},{"members":[{"id":"II-1","sex":"F","affected":false,"label":"AA or Aa"},{"id":"II-2","sex":"M","affected":true,"label":"aa"},{"id":"II-3","sex":"M","affected":false,"label":"AA or Aa"}]}],"matings":[{"parents":["I-1","I-2"],"children":["II-1","II-2","II-3"]}],"claims":[{"id":"claim-1","text":"Neither parent (I-1, I-2) shows the condition, but their son II-2 does."},{"id":"claim-2","text":"The condition is recessive: II-2 is aa, so each unaffected parent must carry one hidden a allele (both are Aa carriers)."},{"id":"claim-3","text":"The unaffected siblings II-1 and II-3 are AA or Aa."}]},"is_flawed":true,"error_target":"claim-2","alt_targets":["individual-I-1","individual-I-2","individual-II-2"],"misconception":"Genotype/phenotype confusion: assumes unaffected parents cannot carry the allele, so a 'new' trait must be dominant","misconception_tag":"genotype-phenotype confusion","principle":"A recessive allele can be hidden in unaffected heterozygous carriers; unaffected parents with an affected child indicates recessive inheritance","principle_ids":["dominance"],"correction":"The pattern indicates autosomal recessive inheritance: II-2 is aa, and both unaffected parents are Aa carriers. A dominant allele could not appear in a child of two aa parents.","textbook_evidence":"§12.2, pedigree analysis (alkaptonuria example, figure # to confirm): a recessive trait can appear in the child of unaffected parents, who must be heterozygous carriers; recessive alleles are masked in heterozygotes.","verify_claims":["§12.2 includes a pedigree example (alkaptonuria) and the inference that unaffected parents of an affected child are heterozygous","Autosomal assumption: §12.2 example does not involve sex-linkage (confirm before calling it 'autosomal' in feedback)"],"difficulty":3,"variant_of":"12.2-punnett-01","verified":false},{"id":"12.2-lethal-09","concept":"Lethal alleles","learning_objective":"Predict surviving-offspring ratios when an allele is recessive lethal","scenario":"Two animals are both carriers (Aa) of a recessive lethal allele a: embryos with genotype aa do not survive. An AI tutor charted the expected surviving offspring.","format":"chart","visual_spec":{"type":"bar","title":"Expected surviving offspring (from 400 fertilized eggs)","y_label":"Number of surviving offspring","y_max":250,"bars":[{"id":"bar-1","label":"AA","sub":"non-carrier","value":100,"fill":"gold"},{"id":"bar-2","label":"Aa","sub":"carrier","value":200,"fill":"hatch"},{"id":"bar-3","label":"aa","sub":"homozygous recessive","value":100,"fill":"slate"}],"claims":[{"id":"claim-1","text":"Both parents are heterozygous carriers (Aa) of the recessive lethal allele a."},{"id":"claim-2","text":"Among the surviving offspring, the expected ratio is 3 with the dominant phenotype : 1 with the recessive phenotype."},{"id":"claim-3","text":"Carriers (Aa) survive because a is recessive: one A allele is enough for normal development."}]},"visual_spec_correct":{"type":"bar","title":"Expected surviving offspring (from 400 fertilized eggs)","y_label":"Number of surviving offspring","y_max":250,"bars":[{"id":"bar-1","label":"AA","sub":"non-carrier","value":100,"fill":"gold"},{"id":"bar-2","label":"Aa","sub":"carrier","value":200,"fill":"hatch"},{"id":"bar-3","label":"aa","sub":"not viable","value":0,"fill":"slate"}],"claims":[{"id":"claim-1","text":"Both parents are heterozygous carriers (Aa) of the recessive lethal allele a."},{"id":"claim-2","text":"aa embryos do not survive, so survivors are 1 AA : 2 Aa: two-thirds of the surviving offspring are carriers."},{"id":"claim-3","text":"Carriers (Aa) survive because a is recessive: one A allele is enough for normal development."}]},"is_flawed":true,"error_target":"bar-3","alt_targets":["claim-2"],"misconception":"Applies the standard 3:1 ratio without removing the lethal genotype","misconception_tag":"ignores lethality in ratios","principle":"Lethal alleles: homozygous recessive lethal offspring are absent, so survivors are 1 AA : 2 Aa (2:1)","principle_ids":["lethal"],"correction":"aa offspring die, so the survivors are about 100 AA : 200 Aa (1 : 2). Two-thirds of survivors are carriers and none show the recessive phenotype.","textbook_evidence":"§12.2, 'Lethality': a cross between heterozygous carriers of a recessive lethal allele gives surviving offspring in a 2 : 1 ratio (carriers : non-carriers) because homozygous recessive offspring do not survive.","verify_claims":["§12.2 discusses recessive lethal alleles and the resulting 2:1 ratio among survivors","Whether §12.2 frames the ratio as 2 heterozygous : 1 homozygous dominant (wording)"],"difficulty":3,"variant_of":null,"verified":false},{"id":"12.2-genopheno-10","concept":"Genotype vs. phenotype","learning_objective":"Explain how individuals with the same phenotype can differ in genotype","scenario":"A student asked an AI tutor whether two plants that look identical must be genetically identical. Here is its answer.","format":"text","visual_spec":{"type":"text","claims":[{"id":"claim-1","text":"Two plants with the same phenotype can have different genotypes."},{"id":"claim-2","text":"For example, a pea plant with genotype YY and one with genotype Yy both produce yellow seeds."},{"id":"claim-3","text":"This happens because the dominant Y allele masks the recessive y allele in the heterozygote."},{"id":"claim-4","text":"Only a plant with two recessive alleles (yy) shows the green phenotype."},{"id":"claim-5","text":"A test cross with a yy plant can tell the YY and Yy plants apart."}]},"visual_spec_correct":null,"is_flawed":false,"error_target":"claim-3","alt_targets":["claim-2"],"misconception":"If rejected: believing phenotype directly reveals genotype","misconception_tag":"genotype-phenotype confusion","principle":"Dominance: the dominant allele masks the recessive in a heterozygote, so YY and Yy share a phenotype","principle_ids":["dominance"],"correction":"No correction needed. YY and Yy plants are both yellow because Y is dominant; only yy is green, and a test cross distinguishes YY from Yy.","textbook_evidence":"§12.2, 'Phenotypes and Genotypes' and dominant/recessive discussion: an organism's observable traits (phenotype) do not always reveal its alleles (genotype); a heterozygote shows the dominant phenotype.","verify_claims":["§12.2 definitions of phenotype and genotype","§12.2 states that individuals with the same phenotype can have different genotypes"],"difficulty":1,"variant_of":null,"verified":false}]};
+/*END:ITEMS*/</script>
+<script>/*BEGIN:RENDER_JS*/
+/* Critical Lens: shared renderers. Every visual is generated from item.visual_spec,
+   so new variants are new data, not new pictures. build.js inlines this file into
+   index.html and feedback-form.html. */
+(function (global) {
+  'use strict';
+
+  let uid = 0;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Genetic notation in item text uses ^X or ^{xy} for superscripts (X^w, L^M, c^{ch}).
+  // Unicode modifier letters render unreadably small in many serif fonts, so we mark up instead.
+  const SUP = /\^\{([^}]*)\}|\^([A-Za-z0-9+])/g;
+  const UNI = { M: 'ᴹ', N: 'ᴺ', R: 'ᴿ', W: 'ᵂ', w: 'ʷ', h: 'ʰ', ch: 'ᶜʰ', '+': '⁺' };
+  const plain = s => String(s).replace(SUP, (m, a, b) => UNI[a || b] || (a || b));
+  const rich = s => esc(s).replace(SUP, (m, a, b) => `<sup>${a || b}<\/sup>`);
+  // SVG has no <sup>; shift a smaller tspan up, then reset the baseline.
+  const rs = s => esc(s).replace(SUP, (m, a, b) =>
+    `<tspan dy="-0.5em" font-size="72%">${a || b}<\/tspan><tspan dy="0.36em">\u200b<\/tspan>`);
+
+  // Colorblind-safe: phenotypes are never encoded by hue alone. Each fill token pairs a
+  // tone with a pattern or a value contrast, and every mark also carries a text label.
+  const FILLS = {
+    gold: { fill: '#f1cf6b', ink: '#3b2f05' },
+    light: { fill: '#ffffff', ink: '#1f2733' },
+    dark: { fill: '#5b2333', ink: '#ffffff' },
+    slate: { fill: '#a3afbf', ink: '#1f2733' },
+    blue: { fill: '#bcd3ea', ink: '#14304f' },
+    rose: { fill: '#efc9d3', ink: '#4a1626' },
+    hatch: { fill: 'url(#P-hatch)', ink: '#14303a' },
+    dots: { fill: 'url(#P-dots)', ink: '#4a1626' },
+    affected: { fill: 'url(#P-affected)', ink: '#ffffff' }
+  };
+  const fill = (token, p) => (FILLS[token] || FILLS.light).fill.replace('P-', p + '-');
+  const ink = token => (FILLS[token] || FILLS.light).ink;
+
+  function defs(p) {
+    return `<defs>
+      <pattern id="${p}-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="8" height="8" fill="#d6e6ec"/><rect width="3" height="8" fill="#4f8797"/><\/pattern>
+      <pattern id="${p}-dots" width="9" height="9" patternUnits="userSpaceOnUse">
+        <rect width="9" height="9" fill="#f5d9e2"/><circle cx="4.5" cy="4.5" r="2" fill="#b0577a"/><\/pattern>
+      <pattern id="${p}-affected" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="7" height="7" fill="#2e3a52"/><rect width="2" height="7" fill="#7e8bab"/><\/pattern>
+      <marker id="${p}-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/><\/marker>
+    <\/defs>`;
+  }
+
+  // Attributes for a selectable element. Several SVG nodes may share one target
+  // (e.g. an antigen glyph and its legend entry); only the first gets the DOM id.
+  function sel(o, target, label) {
+    let a = `class="sel" data-target="${esc(target)}" data-label="${esc(plain(label))}"`;
+    if (o.interactive) a += ` tabindex="0" role="button" aria-pressed="false" aria-label="${esc(plain(label))}"`;
+    if (o.ids && !o.used.has(target)) { o.used.add(target); a += ` id="${esc(target)}"`; }
+    return a;
+  }
+
+  const svgOpen = (w, h, label, p) =>
+    `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(plain(label))}" class="vis-svg" style="max-width:${w}px">${defs(p)}`;
+
+  function plate(cx, cy, w, h) {
+    return `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="6" fill="#fff" fill-opacity=".9"/>`;
+  }
+
+  /* ---------- Punnett square ---------- */
+  function punnett(s, o, p) {
+    const n = s.top.length, cs = 108, x0 = 128, y0 = 92;
+    const W = x0 + n * cs + 24, legendY = y0 + n * cs + 34, H = legendY + 26;
+    let g = svgOpen(W, H, 'Punnett square', p);
+    g += `<text x="${x0 + (n * cs) / 2}" y="22" class="t-lab" text-anchor="middle">${rs(s.top_label)}<\/text>`;
+    g += `<text x="20" y="${y0 + (n * cs) / 2}" class="t-lab" text-anchor="middle" transform="rotate(-90 20 ${y0 + (n * cs) / 2})">${rs(s.left_label)}<\/text>`;
+    s.top.forEach((a, i) => {
+      const cx = x0 + i * cs + cs / 2;
+      g += `<circle cx="${cx}" cy="58" r="21" class="gamete"/><text x="${cx}" y="65" class="t-allele" text-anchor="middle">${rs(a)}<\/text>`;
+    });
+    s.left.forEach((a, j) => {
+      const cy = y0 + j * cs + cs / 2;
+      g += `<circle cx="${x0 - 36}" cy="${cy}" r="21" class="gamete"/><text x="${x0 - 36}" y="${cy + 7}" class="t-allele" text-anchor="middle">${rs(a)}<\/text>`;
+    });
+    s.cells.forEach((row, r) => row.forEach((c, k) => {
+      const t = `cell-r${r + 1}c${k + 1}`, x = x0 + k * cs, y = y0 + r * cs, st = s.phenotypes[c.ph];
+      g += `<g ${sel(o, t, `Punnett cell row ${r + 1}, column ${k + 1}: ${c.g}, ${st.label.toLowerCase()}`)}>
+        <rect x="${x}" y="${y}" width="${cs}" height="${cs}" fill="${fill(st.fill, p)}" class="hl box"/>
+        ${plate(x + cs / 2, y + cs / 2, 78, 52)}
+        <text x="${x + cs / 2}" y="${y + cs / 2 + 2}" class="t-geno" text-anchor="middle">${rs(c.g)}<\/text>
+        <text x="${x + cs / 2}" y="${y + cs / 2 + 19}" class="t-small" text-anchor="middle">${rs(c.ph)}<\/text>
+      <\/g>`;
+    }));
+    let lx = x0;
+    Object.values(s.phenotypes).forEach(ph => {
+      g += `<rect x="${lx}" y="${legendY - 12}" width="16" height="16" fill="${fill(ph.fill, p)}" stroke="#4a5568"/>
+        <text x="${lx + 22}" y="${legendY + 1}" class="t-small">${rs(ph.label)}<\/text>`;
+      lx += 22 + ph.label.length * 7 + 22;
+    });
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Pedigree ---------- */
+  function pedigree(s, o, p) {
+    const W = 620, gy = 66, gap = 150, r = 21, pos = {};
+    s.generations.forEach((gen, gi) => {
+      const sp = gen.spacing || (gen.members.length > 2 ? 150 : 190);
+      gen.members.forEach((m, i) => {
+        pos[m.id] = { x: W / 2 + (i - (gen.members.length - 1) / 2) * sp, y: gy + gi * gap, m };
+      });
+    });
+    const H = gy + (s.generations.length - 1) * gap + 104;
+    let g = svgOpen(W, H, 'Family pedigree', p);
+    const roman = ['I', 'II', 'III', 'IV'];
+    s.generations.forEach((gen, gi) => {
+      g += `<text x="18" y="${gy + gi * gap + 6}" class="t-lab">${roman[gi]}<\/text>`;
+    });
+    (s.matings || []).forEach(mt => {
+      const [a, b] = mt.parents.map(id => pos[id]);
+      const y = a.y, mid = (a.x + b.x) / 2, sibY = y + gap / 2;
+      g += `<line x1="${a.x + r}" y1="${y}" x2="${b.x - r}" y2="${y}" class="pline"/>`;
+      g += `<line x1="${mid}" y1="${y}" x2="${mid}" y2="${sibY}" class="pline"/>`;
+      const kids = mt.children.map(id => pos[id]);
+      const xs = kids.map(k => k.x);
+      g += `<line x1="${Math.min(...xs, mid)}" y1="${sibY}" x2="${Math.max(...xs, mid)}" y2="${sibY}" class="pline"/>`;
+      kids.forEach(k => { g += `<line x1="${k.x}" y1="${sibY}" x2="${k.x}" y2="${k.y - r}" class="pline"/>`; });
+    });
+    Object.values(pos).forEach(({ x, y, m }) => {
+      const f = m.affected ? fill('affected', p) : '#ffffff';
+      const shape = m.sex === 'M'
+        ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${f}" class="hl sym"/>`
+        : `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" class="hl sym"/>`;
+      const desc = `Individual ${m.id}, ${m.sex === 'M' ? 'male' : 'female'}, ${m.affected ? 'affected' : 'unaffected'}${m.label ? ', labeled ' + m.label : ''}`;
+      g += `<g ${sel(o, 'individual-' + m.id, desc)}>
+        <rect x="${x - 46}" y="${y - r - 22}" width="92" height="${2 * r + 64}" class="hit"/>
+        ${shape}
+        <text x="${x - r - 6}" y="${y - r - 6}" class="t-tiny" text-anchor="end">${esc(m.id)}<\/text>
+        ${m.label ? `<text x="${x}" y="${y + r + 22}" class="t-geno-sm" text-anchor="middle">${rs(m.label)}<\/text>` : ''}
+      <\/g>`;
+    });
+    const ly = H - 22;
+    g += `<rect x="40" y="${ly - 12}" width="16" height="16" fill="#fff" class="sym"/><text x="62" y="${ly + 1}" class="t-small">Unaffected male<\/text>
+      <circle cx="200" cy="${ly - 4}" r="8" fill="#fff" class="sym"/><text x="214" y="${ly + 1}" class="t-small">Unaffected female<\/text>
+      <rect x="350" y="${ly - 12}" width="16" height="16" fill="${fill('affected', p)}" class="sym"/><text x="372" y="${ly + 1}" class="t-small">Affected (shaded)<\/text>`;
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Flowchart ---------- */
+  function flowchart(s, o, p) {
+    const W = s.width || 620, H = s.height || 420, N = {};
+    s.nodes.forEach(n => { N[n.id] = n; });
+    let g = svgOpen(W, H, 'Flowchart', p);
+    s.arrows.forEach(a => {
+      const f = N[a.from], t = N[a.to];
+      const x1 = f.x + f.w / 2, y1 = f.y + f.h, x2 = t.x + t.w / 2, y2 = t.y - 3;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, lw = a.label.length * 6.6 + 16;
+      g += `<g ${sel(o, a.id, `Arrow from "${f.text[0]}" to "${t.text[0]}": ${a.label}`)}>
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit-line"/>
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hl arrow" marker-end="url(#${p}-head)"/>
+        <rect x="${mx - lw / 2}" y="${my - 11}" width="${lw}" height="20" rx="10" class="arrow-tag"/>
+        <text x="${mx}" y="${my + 3}" class="t-tiny" text-anchor="middle">${rs(a.label)}<\/text>
+      <\/g>`;
+    });
+    s.nodes.forEach(n => {
+      const lines = n.text, cy = n.y + n.h / 2 - (lines.length - 1) * 9;
+      g += `<g ${sel(o, 'node-' + n.id, `Box: ${lines.join(' ')}`)}>
+        <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" class="hl node"/>
+        ${lines.map((l, i) => `<text x="${n.x + n.w / 2}" y="${cy + i * 18 + 5}" class="${i ? 't-small' : 't-node'}" text-anchor="middle">${rs(l)}<\/text>`).join('')}
+      <\/g>`;
+    });
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Bar chart ---------- */
+  function bar(s, o, p) {
+    const W = 560, H = 340, x0 = 78, top = 52, ph = 200, base = top + ph;
+    const ymax = s.y_max || Math.max(...s.bars.map(b => b.value)) || 1;
+    const col = (W - x0 - 24) / s.bars.length, bw = Math.min(96, col * 0.6);
+    let g = svgOpen(W, H, s.title, p);
+    g += `<text x="${W / 2}" y="24" class="t-lab" text-anchor="middle">${rs(s.title)}<\/text>`;
+    for (let i = 0; i <= 4; i++) {
+      const v = Math.round((ymax * i) / 4), y = base - (ph * i) / 4;
+      g += `<line x1="${x0}" y1="${y}" x2="${W - 20}" y2="${y}" class="gridline"/>
+        <text x="${x0 - 8}" y="${y + 4}" class="t-tiny" text-anchor="end">${v}<\/text>`;
+    }
+    g += `<text x="18" y="${top + ph / 2}" class="t-small" text-anchor="middle" transform="rotate(-90 18 ${top + ph / 2})">${rs(s.y_label)}<\/text>`;
+    s.bars.forEach((b, i) => {
+      const cx = x0 + col * i + col / 2, h = (ph * b.value) / ymax, x = cx - bw / 2;
+      g += `<g ${sel(o, b.id, `Bar ${b.label} (${b.sub}): ${b.value}`)}>
+        <rect x="${cx - col / 2 + 6}" y="${top - 8}" width="${col - 12}" height="${ph + 60}" class="hit"/>
+        <rect x="${x}" y="${base - h}" width="${bw}" height="${Math.max(h, 0)}" fill="${fill(b.fill, p)}" class="hl bar"/>
+        ${b.value === 0 ? `<line x1="${x}" y1="${base}" x2="${x + bw}" y2="${base}" class="zero"/>` : ''}
+        <text x="${cx}" y="${base - h - 8}" class="t-node" text-anchor="middle">${b.value}<\/text>
+        <text x="${cx}" y="${base + 22}" class="t-node" text-anchor="middle">${rs(b.label)}<\/text>
+        <text x="${cx}" y="${base + 40}" class="t-tiny" text-anchor="middle">${rs(b.sub)}<\/text>
+      <\/g>`;
+    });
+    g += `<line x1="${x0}" y1="${base}" x2="${W - 20}" y2="${base}" class="axis"/>`;
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Cell surface diagram ---------- */
+  function glyph(shape, x, y, sz, f) {
+    if (shape === 'triangle') return `<path d="M${x},${y - sz} L${x + sz},${y + sz * 0.8} L${x - sz},${y + sz * 0.8} Z" fill="${f}" class="hl glyph"/>`;
+    if (shape === 'square') return `<rect x="${x - sz * 0.85}" y="${y - sz * 0.85}" width="${sz * 1.7}" height="${sz * 1.7}" fill="${f}" class="hl glyph"/>`;
+    return `<path d="M${x},${y - sz * 1.15} L${x + sz * 1.15},${y} L${x},${y + sz * 1.15} L${x - sz * 1.15},${y} Z" fill="${f}" class="hl glyph"/>`;
+  }
+  function cell(s, o, p) {
+    const W = 580, H = 330, cx = 190, cy = 160, R = 104;
+    let g = svgOpen(W, H, s.cell_label, p);
+    g += `<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${R}" class="rbc"/>
+      <ellipse cx="${cx}" cy="${cy}" rx="${R * 0.5}" ry="${R * 0.5}" class="rbc-in"/>
+      <text x="${cx}" y="${cy + 5}" class="t-small" text-anchor="middle">cell interior<\/text>`;
+    // Interleave antigen types round-robin so mixed surfaces read as mixed.
+    const pools = s.antigens.map(a => Array(a.count).fill(a.type)), seq = [];
+    while (pools.some(q => q.length)) pools.forEach(q => q.length && seq.push(q.shift()));
+    seq.forEach((type, i) => {
+      const t = s.types[type], ang = (i / seq.length) * Math.PI * 2 - Math.PI / 2;
+      const sx = cx + Math.cos(ang) * R, sy = cy + Math.sin(ang) * R;
+      const gx = cx + Math.cos(ang) * (R + 22), gy = cy + Math.sin(ang) * (R + 22);
+      g += `<g ${sel(o, 'antigen-' + type, `${t.label} on the cell surface`)}>
+        <line x1="${sx}" y1="${sy}" x2="${gx}" y2="${gy}" class="stalk"/>
+        ${glyph(t.shape, gx, gy, 13, fill(t.fill, p))}
+        <text x="${gx}" y="${gy + 4}" class="t-glyph" text-anchor="middle" fill="${ink(t.fill)}">${rs(t.short)}<\/text>
+      <\/g>`;
+    });
+    const present = [...new Set(seq)];
+    g += `<text x="372" y="86" class="t-lab">Surface antigens<\/text>`;
+    present.forEach((type, i) => {
+      const t = s.types[type], y = 124 + i * 46;
+      g += `<g ${sel(o, 'antigen-' + type, `Legend: ${t.label}`)}>
+        <rect x="362" y="${y - 22}" width="200" height="40" class="hit"/>
+        ${glyph(t.shape, 386, y, 12, fill(t.fill, p))}
+        <text x="386" y="${y + 4}" class="t-glyph" text-anchor="middle" fill="${ink(t.fill)}">${rs(t.short)}<\/text>
+        <text x="410" y="${y + 5}" class="t-node">${rs(t.label)}<\/text>
+      <\/g>`;
+    });
+    g += `<text x="${cx}" y="${H - 8}" class="t-lab" text-anchor="middle">${rs(s.cell_label)}<\/text>`;
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Sex-linked cross diagram ---------- */
+  function cross(s, o, p) {
+    const W = 640, H = 426, bw = 230, bh = 142, xs = [40, 370], C = {};
+    let g = svgOpen(W, H, 'Inheritance diagram', p);
+    const box = (ind, x, y, row) => {
+      const eyeF = ind.eye === 'dark' ? fill('dark', p) : '#ffffff';
+      // Labels sit on the side arrows don't cross: top for parents (arrows leave below),
+      // bottom for offspring (arrows arrive from above).
+      const top = row === 'p', titleY = top ? y + 24 : y + bh - 34, phenoY = top ? y + 45 : y + bh - 13;
+      let b = `<g ${sel(o, (top ? 'parent-' : 'offspring-') + ind.id, `${ind.title}: ${ind.chromosomes.map(c => c.label).join('')}, ${ind.pheno}`)}>
+        <rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="12" class="hl node"/>
+        <text x="${x + 16}" y="${titleY}" class="t-node">${rs(ind.title)}<\/text>
+        <ellipse cx="${x + 25}" cy="${phenoY - 4}" rx="9" ry="7" fill="${eyeF}" class="eye"/>
+        <text x="${x + 40}" y="${phenoY}" class="t-small">${rs(ind.pheno)}<\/text>`;
+      ind.chromosomes.forEach((c, i) => {
+        const cx = x + bw / 2 + (i ? 34 : -34), h = c.kind === 'Y' ? 34 : 50, ty = top ? y + 58 : y + 16;
+        C[c.id] = { x: cx, top: ty, bottom: ty + h + 22 };
+        b += `<rect x="${cx - 9}" y="${ty}" width="18" height="${h}" rx="9" class="chrom ${c.kind === 'Y' ? 'chrom-y' : ''}"/>
+          <text x="${cx}" y="${ty + h + 18}" class="t-geno-sm" text-anchor="middle">${rs(c.label)}<\/text>`;
+      });
+      return b + '<\/g>';
+    };
+    s.parents.forEach((ind, i) => { g += box(ind, xs[i], 14, 'p'); });
+    s.offspring.forEach((ind, i) => { g += box(ind, xs[i], 270, "o"); });
+    g += `<text x="12" y="80" class="t-lab" transform="rotate(-90 12 80)">Parents<\/text>
+      <text x="12" y="340" class="t-lab" transform="rotate(-90 12 340)">Offspring<\/text>`;
+    s.arrows.forEach(a => {
+      const f = C[a.from], t = C[a.to];
+      const y1 = f.bottom + 2, y2 = t.top - 6;
+      const d = `M${f.x},${y1} C${f.x},${y1 + 56} ${t.x},${y2 - 56} ${t.x},${y2}`;
+      g += `<g ${sel(o, a.id, `Inheritance arrow: ${a.label}`)}>
+        <path d="${d}" class="hit-line" fill="none"/>
+        <path d="${d}" class="hl arrow" fill="none" marker-end="url(#${p}-head)"/>
+      <\/g>`;
+    });
+    return g + '<\/svg>';
+  }
+
+  const RENDERERS = { punnett, pedigree, flowchart, bar, cell, cross };
+
+  function claims(list, o, asProse) {
+    if (!list || !list.length) return '';
+    const parts = list.map((c, i) =>
+      `<span ${sel(o, c.id, `Sentence ${i + 1}: ${c.text}`)}><span class="hl-text">${rich(c.text)}<\/span><\/span>`);
+    return `<p class="ai-prose${asProse ? ' ai-prose-lg' : ''}">${parts.join(' ')}<\/p>`;
+  }
+
+  /* render(spec, {interactive, ids}) -> HTML string: figure (if any) + AI explanation text */
+  function render(spec, opts) {
+    const o = Object.assign({ interactive: false, ids: false }, opts, { used: new Set() });
+    const p = 'cl' + (++uid);
+    const fn = RENDERERS[spec.type];
+    const fig = fn ? `<figure class="vis">${fn(spec, o, p)}<\/figure>` : '';
+    return fig + `<div class="ai-text">${claims(spec.claims, o, !fn)}<\/div>`;
+  }
+
+  // Human-readable name for any target id, used in feedback text.
+  function describeTarget(spec, target) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = render(spec, {});
+    const el = tmp.querySelector(`[data-target="${CSS.escape(target)}"]`);
+    return el ? el.getAttribute('data-label') : target;
+  }
+
+  global.CLRender = { render, describeTarget, esc, rich, plain };
+})(window);
+
+/*END:RENDER_JS*/</script>
+<script>
+(function () {
+  'use strict';
+  const { render, describeTarget, esc, rich } = window.CLRender;
+  const BANK = window.CL_ITEMS;
+  const KEY = 'critical-lens-review-draft-v1';
+  const Q = [
+    ['clarity', 'Was the error (or the accuracy) clear to spot? What made it easy or hard?'],
+    ['meaningful', 'Is the error biologically meaningful, i.e. something a real student might believe? Why?'],
+    ['inaccuracies', 'Is anything in the item scientifically inaccurate beyond the intended error?'],
+    ['rewrite', 'How would you rewrite it?']
+  ];
+
+  const host = document.getElementById('items');
+  host.innerHTML = BANK.items.map((it, n) => {
+    const pr = BANK.principles.filter(p => it.principle_ids.includes(p.id)).map(p => p.label).join(' / ');
+    return `<section class="card" data-item="${esc(it.id)}">
+      <div><span class="chip">${n + 1}. ${esc(it.concept)}</span><span class="chip">${esc(it.id)}</span>${it.verified ? '' : '<span class="chip chip-unverified">UNVERIFIED</span>'}</div>
+      <p class="scenario">${rich(it.scenario)}</p>
+      <div class="ai-card">${render(it.visual_spec, {})}</div>
+      <details><summary>Answer key (open after you've formed your own view)</summary><dl>
+        <dt>Intended status</dt><dd>${it.is_flawed ? 'Flawed: contains one deliberate error' : 'Accurate'}</dd>
+        <dt>${it.is_flawed ? 'Error location' : 'Key reasoning'}</dt><dd>${esc(describeTarget(it.visual_spec, it.error_target))}</dd>
+        ${it.is_flawed ? `<dt>Misconception</dt><dd>${rich(it.misconception)}</dd>` : ''}
+        <dt>Principle</dt><dd>${esc(pr)}</dd>
+        <dt>Correction / explanation</dt><dd>${rich(it.correction)}</dd>
+        <dt>Textbook evidence</dt><dd>${rich(it.textbook_evidence)}</dd>
+        ${it.is_flawed ? `<dt>Accurate version</dt><dd><div class="ai-card">${render(it.visual_spec_correct, {})}</div></dd>` : ''}
+      </dl></details>
+      <div class="fields">
+        ${Q.map(([k, q]) => `<label class="f" for="${esc(it.id)}-${k}">${esc(q)} <span class="r">*</span></label><textarea id="${esc(it.id)}-${k}" data-k="${k}"></textarea>`).join('')}
+        <label class="f">Difficulty (optional)</label>
+        <div class="diff" role="radiogroup" aria-label="Difficulty">
+          ${['easy', 'medium', 'hard'].map(d => `<label><input type="radio" name="${esc(it.id)}-diff" value="${d}"> ${d}</label>`).join('')}
+          <label><input type="radio" name="${esc(it.id)}-diff" value="" checked> no tag</label>
+        </div>
+      </div>
+      <label class="skip"><input type="checkbox" data-skip> Skip this item (I can't assess it)</label>
+    </section>`;
+  }).join('');
+
+  const $ = s => document.querySelector(s);
+  const cards = [...host.querySelectorAll('[data-item]')];
+
+  function collect() {
+    return {
+      reviewer: { name: $('#r-name').value.trim(), role: $('#r-role').value },
+      responses: cards.map(c => {
+        const it = BANK.items.find(i => i.id === c.dataset.item);
+        const r = { item_id: it.id, concept: it.concept, is_flawed: it.is_flawed, skipped: c.querySelector('[data-skip]').checked };
+        Q.forEach(([k]) => { r[k] = c.querySelector(`[data-k="${k}"]`).value.trim(); });
+        r.difficulty_tag = (c.querySelector('input[type=radio]:checked') || {}).value || '';
+        return r;
+      })
+    };
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(collect())); } catch (e) { /* storage unavailable: draft not kept */ }
+  }
+  function restore() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { d = null; }
+    if (!d) return;
+    $('#r-name').value = d.reviewer.name || ''; $('#r-role').value = d.reviewer.role || '';
+    d.responses.forEach(r => {
+      const c = cards.find(x => x.dataset.item === r.item_id); if (!c) return;
+      Q.forEach(([k]) => { c.querySelector(`[data-k="${k}"]`).value = r[k] || ''; });
+      const rb = c.querySelector(`input[type=radio][value="${r.difficulty_tag || ''}"]`); if (rb) rb.checked = true;
+      c.querySelector('[data-skip]').checked = !!r.skipped; c.classList.toggle('skipped', !!r.skipped);
+    });
+  }
+  document.addEventListener('input', save);
+  document.addEventListener('change', e => {
+    if (e.target.matches('[data-skip]')) e.target.closest('[data-item]').classList.toggle('skipped', e.target.checked);
+    save();
+  });
+
+  function validate() {
+    document.querySelectorAll('.invalid').forEach(el => el.classList.remove('invalid'));
+    const bad = [];
+    ['#r-name', '#r-role'].forEach(s => { if (!$(s).value.trim()) { $(s).classList.add('invalid'); bad.push($(s)); } });
+    cards.forEach(c => {
+      if (c.querySelector('[data-skip]').checked) return;
+      c.querySelectorAll('textarea').forEach(t => { if (!t.value.trim()) { t.classList.add('invalid'); bad.push(t); } });
+    });
+    const msg = $('#msg');
+    if (bad.length) {
+      msg.textContent = `${bad.length} required field(s) are empty. Fill them in or mark the item as skipped.`;
+      msg.classList.add('err'); bad[0].focus(); return null;
+    }
+    const d = collect();
+    if (d.responses.every(r => r.skipped)) { msg.textContent = 'Every item is skipped; nothing to export.'; msg.classList.add('err'); return null; }
+    msg.classList.remove('err');
+    return d;
+  }
+
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'reviewer';
+
+  $('#json').addEventListener('click', () => {
+    const d = validate(); if (!d) return;
+    d.exported_at = new Date().toISOString(); d.bank = BANK.meta;
+    d.responses = d.responses.filter(r => !r.skipped);
+    download(`review-${slug(d.reviewer.name)}-${stamp()}.json`, JSON.stringify(d, null, 2), 'application/json');
+    $('#msg').textContent = `Exported ${d.responses.length} review(s) as JSON.`;
+  });
+  $('#csv').addEventListener('click', () => {
+    const d = validate(); if (!d) return;
+    const cols = ['reviewer_name', 'reviewer_role', 'item_id', 'concept', 'is_flawed', 'clarity', 'meaningful', 'inaccuracies', 'rewrite', 'difficulty_tag', 'exported_at'];
+    const now = new Date().toISOString();
+    const cell = v => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = d.responses.filter(r => !r.skipped).map(r =>
+      [d.reviewer.name, d.reviewer.role, r.item_id, r.concept, r.is_flawed, r.clarity, r.meaningful, r.inaccuracies, r.rewrite, r.difficulty_tag, now].map(cell).join(','));
+    download(`review-${slug(d.reviewer.name)}-${stamp()}.csv`, '﻿' + [cols.join(','), ...rows].join('\r\n'), 'text/csv');
+    $('#msg').textContent = `Exported ${rows.length} review(s) as CSV.`;
+  });
+  $('#clear').addEventListener('click', () => {
+    if (!confirm('Clear all your answers on this form?')) return;
+    try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+    location.reload();
+  });
+
+  restore();
+})();
+</script>
+</body>
+</html>

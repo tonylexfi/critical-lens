@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Critique Workbench</title>
+<style>
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --bg: #f5f6f8; --surface: #ffffff; --ink: #1f2733; --muted: #5a6577; --line: #dde2e9;
+  --accent: #1d4ed8; --accent-soft: #e8effc; --ok: #166534; --ok-soft: #e7f5ec; --bad: #9f1239; --bad-soft: #fbe9ee;
+  --answer: #c2410c; --warn: #92400e; --warn-soft: #fdf3dc; --radius: 12px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.top { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 1240px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.brand { font-weight: 700; letter-spacing: .01em; }
+.brand small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.progress { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.bar-track { flex: 1; height: 6px; background: #e8ebf0; border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+.btn:hover { border-color: #b9c2cf; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #1a43bd; }
+.btn-sm { padding: 5px 10px; font-size: 13px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 60px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.case-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.chip { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: #eef1f5; color: #3b4656; }
+.chip-unverified { background: var(--warn-soft); color: var(--warn); border: 1px solid #f0d58f; letter-spacing: .05em; }
+.lo { color: var(--muted); font-size: 13.5px; margin: 2px 0 10px; }
+.scenario { font-size: 15.5px; margin: 0 0 16px; }
+.ai-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: #fcfcfd; }
+.ai-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #3b4656; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 10px; }
+.ai-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #7b8796; }
+.ai-text { border-top: 1px solid var(--line); padding-top: 12px; }
+.vis + .ai-text { margin-top: 4px; }
+.ai-card > .ai-text:first-of-type { border-top: 0; padding-top: 0; }
+.mark-hint { margin-top: 12px; font-size: 13.5px; color: var(--muted); min-height: 1.5em; }
+.mark-hint strong { color: var(--accent); }
+.steps { display: flex; flex-direction: column; gap: 12px; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; transition: opacity .2s; }
+.step.locked { opacity: .5; pointer-events: none; }
+.step h3 { margin: 0 0 8px; font-size: 14.5px; display: flex; gap: 8px; align-items: center; }
+.num { width: 22px; height: 22px; border-radius: 50%; background: #eef1f5; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+.step.done .num { background: var(--accent); color: #fff; }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice button { padding: 10px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; text-align: left; }
+.choice button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: #173a9e; }
+.choice small { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+label.f { display: block; font-size: 13px; font-weight: 600; margin: 8px 0 4px; }
+label.f span { font-weight: 400; color: var(--muted); }
+select, textarea, input[type=text] { width: 100%; border: 1px solid #cfd6df; border-radius: 8px; padding: 8px 10px; background: #fff; }
+textarea { resize: vertical; min-height: 54px; }
+select:focus, textarea:focus, input:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wc { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.wc.ok { color: var(--ok); }
+.submit-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.req { font-size: 12.5px; color: var(--muted); }
+/* Feedback */
+#feedback { margin-top: 22px; }
+.fb-head { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+@media (max-width: 720px) { .fb-head { grid-template-columns: 1fr; } }
+.verdict { border-radius: 10px; padding: 12px 14px; border: 1px solid; }
+.verdict.ok { background: var(--ok-soft); border-color: #b7dfc4; }
+.verdict.bad { background: var(--bad-soft); border-color: #f1c1cd; }
+.verdict b { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+.verdict.ok b { color: var(--ok); } .verdict.bad b { color: var(--bad); }
+.verdict.ok b::before { content: "✓ "; } .verdict.bad b::before { content: "✗ "; }
+.verdict p { margin: 0; font-size: 14px; }
+.side { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.side.single { grid-template-columns: 1fr; }
+@media (max-width: 820px) { .side { grid-template-columns: 1fr; } }
+.side h4 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.legend-row { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 8px 0 14px; }
+.sw { display: inline-block; width: 22px; height: 0; vertical-align: middle; margin-right: 6px; border-top: 3px solid; }
+.sw-you { border-color: var(--accent); }
+.sw-ans { border-color: var(--answer); border-top-style: dashed; }
+.explain { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+@media (max-width: 820px) { .explain { grid-template-columns: 1fr; } }
+.explain dt { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 10px; }
+.explain dd { margin: 3px 0 0; }
+.evidence { background: #f4f6fa; border-left: 3px solid #7b8796; padding: 10px 12px; border-radius: 0 8px 8px 0; font-family: var(--font-serif); }
+.revise { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.revise .cer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 720px) { .revise .cer-grid { grid-template-columns: 1fr; } }
+.next-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.note { font-size: 13px; color: var(--muted); }
+/* Intro & summary */
+.hero { max-width: 760px; margin: 30px auto; }
+.hero h1 { font-family: var(--font-serif); font-size: 30px; margin: 0 0 8px; font-weight: 600; }
+.hero ol { padding-left: 20px; }
+.hero li { margin: 5px 0; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+@media (max-width: 640px) { .stats { grid-template-columns: 1fr; } }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fff; }
+.stat .v { font-size: 28px; font-weight: 700; font-family: var(--font-serif); }
+.stat .k { font-size: 12.5px; color: var(--muted); }
+table.res { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
+table.res th, table.res td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.res th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.tbl-wrap { overflow-x: auto; }
+.devbar { background: var(--warn-soft); border-bottom: 1px solid #f0d58f; font-size: 13px; }
+.devbar .top-in { padding: 6px 16px; }
+.devbar select { width: auto; padding: 3px 6px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1f2733; color: #fff; padding: 9px 16px; border-radius: 9px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
+.toast.show { opacity: 1; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/*BEGIN:RENDER_CSS*/
+/* Visual styles shared by index.html and feedback-form.html (inlined by build.js). */
+.vis { margin: 0 0 14px; display: flex; justify-content: center; }
+.vis-svg { height: auto; overflow: visible; font-family: var(--font-ui); }
+.vis-svg text { fill: #1f2733; stroke: none; pointer-events: none; }
+.t-lab { font-size: 14px; font-weight: 600; fill: #3b4656 !important; }
+.t-allele { font-size: 20px; font-weight: 700; font-family: var(--font-serif); }
+.t-geno { font-size: 22px; font-weight: 700; font-family: var(--font-serif); }
+.t-geno-sm { font-size: 15px; font-weight: 700; font-family: var(--font-serif); }
+.t-node { font-size: 14px; font-weight: 600; }
+.t-small { font-size: 12.5px; fill: #3b4656 !important; }
+.t-tiny { font-size: 11.5px; fill: #4a5568 !important; }
+.t-glyph { font-size: 10px; font-weight: 700; }
+.gamete { fill: #f4f6f9; stroke: #7b8796; stroke-width: 1.5; }
+.box { stroke: #4a5568; stroke-width: 1.5; }
+.node { fill: #fbfcfd; stroke: #7b8796; stroke-width: 1.5; }
+.sym { stroke: #26303d; stroke-width: 2; }
+.pline { stroke: #26303d; stroke-width: 2; }
+.arrow { stroke: #4a5568; stroke-width: 2.25; }
+.arrow-tag { fill: #ffffff; stroke: #d3d9e1; }
+.hit-line { stroke: transparent; stroke-width: 18; fill: none; }
+.hit { fill: transparent; }
+.gridline { stroke: #e6eaef; }
+.axis { stroke: #4a5568; stroke-width: 1.5; }
+.bar { stroke: #4a5568; stroke-width: 1.5; }
+.zero { stroke: #4a5568; stroke-width: 3; }
+.rbc { fill: #f3dddd; stroke: #9a6262; stroke-width: 2.5; }
+.rbc-in { fill: #f8eaea; stroke: #d4aeae; stroke-dasharray: 4 4; }
+.stalk { stroke: #9a6262; stroke-width: 2; }
+.glyph { stroke: #3b4656; stroke-width: 1.5; }
+.chrom { fill: #e8ecf2; stroke: #4a5568; stroke-width: 1.5; }
+.chrom-y { fill: #d5dbe4; }
+.eye { stroke: #26303d; stroke-width: 1.5; }
+
+/* AI explanation prose; each sentence is a selectable span */
+.ai-prose { margin: 0; line-height: 1.75; font-size: 16px; font-family: var(--font-serif); color: #1f2733; }
+.ai-prose-lg { font-size: 17.5px; }
+.ai-prose .sel { border-radius: 4px; }
+.ai-prose .hl-text { padding: 1px 2px; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+
+/* Interaction states. Selected = solid blue; intended answer (feedback only) = dashed orange.
+   Distinguished by line style as well as hue. */
+.interactive .sel { cursor: pointer; outline: none; }
+.interactive .sel:hover .hl { stroke: #5b7fc7; stroke-width: 3; }
+.interactive .sel:hover .hl-text { background: #eef3fc; }
+.interactive .sel:focus-visible .hl { stroke: #1d4ed8; stroke-width: 3.5; stroke-dasharray: 3 3; }
+.interactive .sel:focus-visible .hl-text { outline: 2px dashed #1d4ed8; outline-offset: 1px; }
+.sel.is-selected .hl { stroke: #1d4ed8 !important; stroke-width: 4 !important; stroke-dasharray: none !important; }
+.sel.is-selected .hl-text { background: #dbe6fb; box-shadow: inset 0 -2px 0 #1d4ed8; }
+.sel.is-selected rect.hit { fill: rgba(29, 78, 216, .06); }
+.sel.is-selected .hit-line { stroke: rgba(29, 78, 216, .14); }
+.sel.is-answer .hl { stroke: #c2410c !important; stroke-width: 4 !important; stroke-dasharray: 7 4 !important; }
+.sel.is-answer .hl-text { background: #fdecdf; box-shadow: inset 0 -2px 0 #c2410c; }
+.sel.is-answer rect.hit { fill: rgba(194, 65, 12, .06); stroke: #c2410c; stroke-dasharray: 5 4; }
+.sel.is-answer.is-selected .hl { stroke: #6d28d9 !important; }
+
+sup { font-size: .72em; line-height: 0; vertical-align: .45em; }
+
+/*END:RENDER_CSS*/
+</style>
+</head>
+<body>
+<div id="devbar" class="devbar" hidden></div>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">AI Critique Workbench <small>Biology 2e · §12.2 Characteristics and Traits</small></div>
+    <div class="progress" aria-live="polite"><span id="prog-label">Not started</span><div class="bar-track"><div class="bar-fill" id="prog-fill"></div></div></div>
+    <button class="btn btn-sm" id="export-btn" type="button" disabled>Export results (JSON)</button>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>/*BEGIN:ITEMS*/
+window.CL_ITEMS = {"meta":{"bank":"Critical Lens seed bank","source":"OpenStax Biology 2e, Section 12.2 Characteristics and Traits","version":"0.1.0","note":"verified=false on every item until a human checks it against the §12.2 text. visual_spec_correct is the accurate re-render shown at feedback time (null for accurate items). alt_targets are other elements that also count as a correct mark."},"principles":[{"id":"dominance","label":"Dominance masks the recessive allele","detail":"In a heterozygote the dominant allele masks the recessive one, so different genotypes (YY, Yy) can share a phenotype."},{"id":"ratios","label":"Genotypic vs. phenotypic ratio","detail":"A monohybrid Yy × Yy cross gives a 1:2:1 genotypic ratio but a 3:1 phenotypic ratio under complete dominance."},{"id":"testcross","label":"Test cross reveals an unknown genotype","detail":"Crossing a dominant-phenotype individual with a homozygous recessive shows whether it carries a recessive allele."},{"id":"incomplete","label":"Incomplete dominance (no blending)","detail":"The heterozygote is intermediate, but the two alleles stay distinct and reappear in the next generation."},{"id":"codominance","label":"Codominance","detail":"Both alleles are fully and simultaneously expressed in the heterozygote."},{"id":"multiple","label":"Multiple alleles: population vs. individual","detail":"A population can carry many alleles of a gene, but a diploid individual carries at most two."},{"id":"xlinked","label":"X-linkage and hemizygous males","detail":"Males have one X (hemizygous) and receive it from their mother; their Y comes from their father."},{"id":"lethal","label":"Lethal alleles change surviving ratios","detail":"Offspring with a lethal genotype do not survive, so they are missing from the ratio of surviving offspring."}],"items":[{"id":"12.2-punnett-01","concept":"Monohybrid cross ratios","learning_objective":"Use a Punnett square to predict genotype and phenotype proportions","scenario":"A student asked an AI tutor to work through the F2 generation of Mendel's pea seed-color cross. Both parents are heterozygous (Yy); Y (yellow) is dominant to y (green). Here is the tutor's Punnett square and summary.","format":"punnett","visual_spec":{"type":"punnett","top_label":"Gametes from parent 1 (Yy)","left_label":"Gametes from parent 2 (Yy)","top":["Y","y"],"left":["Y","y"],"cells":[[{"g":"YY","ph":"yellow"},{"g":"Yy","ph":"yellow"}],[{"g":"Yy","ph":"yellow"},{"g":"yy","ph":"green"}]],"phenotypes":{"yellow":{"fill":"gold","label":"Yellow seeds"},"green":{"fill":"hatch","label":"Green seeds"}},"claims":[{"id":"claim-1","text":"Each Yy parent produces Y and y gametes in equal proportions, giving four equally likely combinations."},{"id":"claim-2","text":"Because the square contains three different genotypes in a 1 : 2 : 1 pattern, the F2 seeds show a phenotypic ratio of 1 : 2 : 1."},{"id":"claim-3","text":"Yy is the most frequent genotype, appearing in half of the offspring."}]},"visual_spec_correct":{"type":"punnett","top_label":"Gametes from parent 1 (Yy)","left_label":"Gametes from parent 2 (Yy)","top":["Y","y"],"left":["Y","y"],"cells":[[{"g":"YY","ph":"yellow"},{"g":"Yy","ph":"yellow"}],[{"g":"Yy","ph":"yellow"},{"g":"yy","ph":"green"}]],"phenotypes":{"yellow":{"fill":"gold","label":"Yellow seeds"},"green":{"fill":"hatch","label":"Green seeds"}},"claims":[{"id":"claim-1","text":"Each Yy parent produces Y and y gametes in equal proportions, giving four equally likely combinations."},{"id":"claim-2","text":"The genotypic ratio is 1 YY : 2 Yy : 1 yy, but YY and Yy plants both have yellow seeds, so the phenotypic ratio is 3 yellow : 1 green."},{"id":"claim-3","text":"Yy is the most frequent genotype, appearing in half of the offspring."}]},"is_flawed":true,"error_target":"claim-2","alt_targets":[],"misconception":"Confuses genotypic ratio with phenotypic ratio","misconception_tag":"genotype-phenotype confusion","principle":"Dominant allele masks recessive; Yy and YY share a phenotype, so three genotypes collapse into two phenotypes","principle_ids":["ratios","dominance"],"correction":"Phenotypic ratio is 3 yellow : 1 green; the 1 : 2 : 1 ratio describes genotypes (1 YY : 2 Yy : 1 yy).","textbook_evidence":"§12.2, Punnett-square discussion of the Yy × Yy seed-color cross (figure # to confirm): the self-cross gives 1 YY : 2 Yy : 1 yy, and because YY and Yy both produce yellow seeds the phenotypic ratio is 3 yellow : 1 green.","verify_claims":["§12.2 uses Y/y for pea seed color, with yellow dominant to green","§12.2 states the F2 genotypic ratio 1:2:1 and phenotypic ratio 3:1 for this cross"],"difficulty":1,"variant_of":null,"verified":false},{"id":"12.2-punnett-02","concept":"Monohybrid cross ratios","learning_objective":"Explain why heterozygous and homozygous dominant individuals share a phenotype","scenario":"Another student asked the same AI tutor about the same Yy × Yy pea cross (Y = yellow, dominant; y = green). Decide whether this version holds up.","format":"punnett","visual_spec":{"type":"punnett","top_label":"Gametes from parent 1 (Yy)","left_label":"Gametes from parent 2 (Yy)","top":["Y","y"],"left":["Y","y"],"cells":[[{"g":"YY","ph":"yellow"},{"g":"Yy","ph":"yellow"}],[{"g":"Yy","ph":"yellow"},{"g":"yy","ph":"green"}]],"phenotypes":{"yellow":{"fill":"gold","label":"Yellow seeds"},"green":{"fill":"hatch","label":"Green seeds"}},"claims":[{"id":"claim-1","text":"Each Yy parent produces Y and y gametes in equal proportions."},{"id":"claim-2","text":"The genotypic ratio of the offspring is 1 YY : 2 Yy : 1 yy."},{"id":"claim-3","text":"The phenotypic ratio is 3 yellow : 1 green, because a plant with a single Y allele has yellow seeds, just like a YY plant."}]},"visual_spec_correct":null,"is_flawed":false,"error_target":"claim-3","alt_targets":["cell-r1c2","cell-r2c1"],"misconception":"If rejected: believing a heterozygote must look different from (or intermediate to) the homozygous dominant","misconception_tag":"genotype-phenotype confusion","principle":"Dominant allele masks recessive; Yy and YY share the yellow phenotype","principle_ids":["dominance","ratios"],"correction":"No correction needed. The square and summary are accurate: Yy plants are yellow because Y is dominant, so 1 YY : 2 Yy : 1 yy becomes 3 yellow : 1 green.","textbook_evidence":"§12.2, dominant/recessive discussion and the Yy × Yy Punnett square: a heterozygote expresses the dominant phenotype, so YY and Yy are both yellow and the phenotypic ratio is 3 : 1.","verify_claims":["§12.2 states that a heterozygote shows the dominant phenotype (Yy is yellow)"],"difficulty":1,"variant_of":"12.2-punnett-01","verified":false},{"id":"12.2-testcross-03","concept":"Test cross","learning_objective":"Design and interpret a test cross to determine an unknown genotype","scenario":"A student has a yellow-seeded pea plant and doesn't know if it is YY or Yy. An AI tutor produced this decision flowchart and explanation.","format":"diagram","visual_spec":{"type":"flowchart","width":620,"height":420,"nodes":[{"id":"n1","x":190,"y":10,"w":240,"h":56,"text":["Yellow-seeded plant","genotype unknown: YY or Yy?"]},{"id":"n2","x":190,"y":116,"w":240,"h":56,"text":["Cross with a yy plant","(homozygous recessive, green)"]},{"id":"n3","x":20,"y":236,"w":250,"h":56,"text":["All offspring yellow"]},{"id":"n4","x":350,"y":236,"w":250,"h":56,"text":["Some offspring green","(about 1 yellow : 1 green)"]},{"id":"n5","x":20,"y":356,"w":250,"h":56,"text":["Unknown parent is likely YY"]},{"id":"n6","x":350,"y":356,"w":250,"h":56,"text":["Unknown parent is Yy"]}],"arrows":[{"id":"arrow-1","from":"n1","to":"n2","label":"test cross"},{"id":"arrow-2","from":"n2","to":"n3","label":"outcome A"},{"id":"arrow-3","from":"n2","to":"n4","label":"outcome B"},{"id":"arrow-4","from":"n3","to":"n5","label":"no y revealed"},{"id":"arrow-5","from":"n4","to":"n6","label":"unknown carries y"}],"claims":[{"id":"claim-1","text":"To find out whether a yellow-seeded plant is YY or Yy, cross it with a green-seeded yy plant."},{"id":"claim-2","text":"The yy tester can only pass on y, so each offspring's phenotype reveals which allele came from the unknown parent."},{"id":"claim-3","text":"If any offspring are green, the unknown parent must carry a y allele and is therefore Yy."}]},"visual_spec_correct":null,"is_flawed":false,"error_target":"claim-2","alt_targets":["arrow-5","claim-3","node-n2","arrow-1"],"misconception":"If rejected: thinking a test cross uses a homozygous dominant or heterozygous tester, or that green offspring could come from a YY parent","misconception_tag":"test-cross logic","principle":"Test cross: a homozygous recessive tester contributes only recessive alleles, so any recessive offspring reveal a heterozygous parent","principle_ids":["testcross"],"correction":"No correction needed. Crossing with yy is the correct test cross; any green (yy) offspring prove the unknown parent contributed a y, so it is Yy.","textbook_evidence":"§12.2, 'Test Cross' (figure # to confirm): the dominant-phenotype organism is crossed with a homozygous recessive; if any offspring show the recessive phenotype the parent is heterozygous, and if all show the dominant phenotype it is likely homozygous dominant.","verify_claims":["§12.2 test cross description: tester is homozygous recessive","§12.2 wording about the 'all dominant offspring' outcome (homozygous dominant vs. 'likely' homozygous dominant)","§12.2 expected ~1:1 ratio for a heterozygous unknown"],"difficulty":2,"variant_of":null,"verified":false},{"id":"12.2-incomplete-04","concept":"Incomplete dominance","learning_objective":"Predict offspring of a cross involving incomplete dominance","scenario":"In snapdragons, flower color shows incomplete dominance: C^RC^R is red, C^WC^W is white and C^RC^W is pink. An AI tutor charted the predicted offspring of a pink × pink cross.","format":"chart","visual_spec":{"type":"bar","title":"Predicted offspring of pink × pink (400 seedlings)","y_label":"Number of offspring","y_max":400,"bars":[{"id":"bar-1","label":"Red","sub":"C^RC^R","value":0,"fill":"dark"},{"id":"bar-2","label":"Pink","sub":"C^RC^W","value":400,"fill":"dots"},{"id":"bar-3","label":"White","sub":"C^WC^W","value":0,"fill":"light"}],"claims":[{"id":"claim-1","text":"Pink snapdragons are heterozygous (C^RC^W): neither allele is completely dominant, so the heterozygote has an intermediate color."},{"id":"claim-2","text":"Because the red and white alleles have blended into a single pink form in the parents, every offspring of a pink × pink cross is pink."}]},"visual_spec_correct":{"type":"bar","title":"Predicted offspring of pink × pink (400 seedlings)","y_label":"Number of offspring","y_max":400,"bars":[{"id":"bar-1","label":"Red","sub":"C^RC^R","value":100,"fill":"dark"},{"id":"bar-2","label":"Pink","sub":"C^RC^W","value":200,"fill":"dots"},{"id":"bar-3","label":"White","sub":"C^WC^W","value":100,"fill":"light"}],"claims":[{"id":"claim-1","text":"Pink snapdragons are heterozygous (C^RC^W): neither allele is completely dominant, so the heterozygote has an intermediate color."},{"id":"claim-2","text":"Each pink parent still passes on either C^R or C^W unchanged, so a pink × pink cross gives 1 red : 2 pink : 1 white."}]},"is_flawed":true,"error_target":"bar-2","alt_targets":["bar-1","bar-3","claim-2"],"misconception":"Blending inheritance: thinks alleles merge in the heterozygote and cannot separate again","misconception_tag":"blending inheritance","principle":"Incomplete dominance: the heterozygote is intermediate, but alleles remain distinct and segregate","principle_ids":["incomplete"],"correction":"Pink × pink (C^RC^W × C^RC^W) gives 1 red : 2 pink : 1 white (about 100 : 200 : 100 of 400). The alleles do not blend; red and white reappear.","textbook_evidence":"§12.2, 'Incomplete Dominance' (snapdragon example, figure # to confirm): C^RC^W heterozygotes are pink; crossing heterozygotes gives a 1 : 2 : 1 ratio of red : pink : white, showing the alleles were not blended.","verify_claims":["§12.2 uses snapdragon (Antirrhinum majus) and the C^RC^W notation","§12.2 states the 1 red : 2 pink : 1 white result of a heterozygote cross"],"difficulty":2,"variant_of":null,"verified":false},{"id":"12.2-codominance-05","concept":"Codominance","learning_objective":"Distinguish codominance from incomplete dominance","scenario":"A student asked an AI tutor to draw the surface of a red blood cell from a person with MN blood type (genotype L^ML^N).","format":"diagram","visual_spec":{"type":"cell","cell_label":"Red blood cell, genotype L^ML^N","antigens":[{"type":"MN","count":8}],"types":{"M":{"shape":"triangle","fill":"gold","label":"M antigen","short":"M"},"N":{"shape":"square","fill":"blue","label":"N antigen","short":"N"},"MN":{"shape":"diamond","fill":"rose","label":"MN antigen","short":"MN"}},"claims":[{"id":"claim-1","text":"This person inherited an L^M allele from one parent and an L^N allele from the other."},{"id":"claim-2","text":"The diagram shows the antigens displayed on the surface of this person's red blood cells."},{"id":"claim-3","text":"The MN blood group is a classic example of codominance."}]},"visual_spec_correct":{"type":"cell","cell_label":"Red blood cell, genotype L^ML^N","antigens":[{"type":"M","count":4},{"type":"N","count":4}],"types":{"M":{"shape":"triangle","fill":"gold","label":"M antigen","short":"M"},"N":{"shape":"square","fill":"blue","label":"N antigen","short":"N"},"MN":{"shape":"diamond","fill":"rose","label":"MN antigen","short":"MN"}},"claims":[{"id":"claim-1","text":"This person inherited an L^M allele from one parent and an L^N allele from the other."},{"id":"claim-2","text":"The diagram shows the antigens displayed on the surface of this person's red blood cells."},{"id":"claim-3","text":"The MN blood group is a classic example of codominance."}]},"is_flawed":true,"error_target":"antigen-MN","alt_targets":[],"misconception":"Treats codominance like blending: expects one intermediate product instead of both allele products","misconception_tag":"codominance as blending","principle":"Codominance: both alleles are expressed; L^ML^N cells carry both M and N antigens","principle_ids":["codominance"],"correction":"An L^ML^N heterozygote expresses both alleles: its red blood cells carry M antigens and N antigens side by side. There is no single intermediate 'MN' molecule.","textbook_evidence":"§12.2, 'Codominance' (MN blood group): in L^ML^N heterozygotes both alleles are expressed, so the red blood cells carry both M and N antigens on their surface.","verify_claims":["§12.2 uses the MN blood group with L^M/L^N notation as its codominance example","§12.2 says L^ML^N cells display both M and N antigens"],"difficulty":2,"variant_of":null,"verified":false},{"id":"12.2-multiallele-06","concept":"Multiple alleles","learning_objective":"Distinguish alleles present in a population from alleles carried by an individual","scenario":"A student asked an AI tutor to explain rabbit coat color. Read the tutor's explanation carefully.","format":"text","visual_spec":{"type":"text","claims":[{"id":"claim-1","text":"Rabbit coat color is controlled by one gene with four common alleles: C (full color), c^{ch} (chinchilla), c^h (himalayan) and c (albino)."},{"id":"claim-2","text":"These alleles form a dominance series: C > c^{ch} > c^h > c."},{"id":"claim-3","text":"A rabbit with genotype c^hc has a himalayan coat, because c^h is dominant to c."},{"id":"claim-4","text":"A full-color rabbit can carry all four alleles at once, which is how it can pass any of the four coat colors to its offspring."},{"id":"claim-5","text":"When a gene has more than two alleles in a population, it is said to have multiple alleles."}]},"visual_spec_correct":{"type":"text","claims":[{"id":"claim-1","text":"Rabbit coat color is controlled by one gene with four common alleles: C (full color), c^{ch} (chinchilla), c^h (himalayan) and c (albino)."},{"id":"claim-2","text":"These alleles form a dominance series: C > c^{ch} > c^h > c."},{"id":"claim-3","text":"A rabbit with genotype c^hc has a himalayan coat, because c^h is dominant to c."},{"id":"claim-4","text":"Each rabbit is diploid, so it carries at most two of these alleles; all four exist only across the population. A full-color Cc rabbit, for example, can pass on only C or c."},{"id":"claim-5","text":"When a gene has more than two alleles in a population, it is said to have multiple alleles."}]},"is_flawed":true,"error_target":"claim-4","alt_targets":[],"misconception":"Population vs. individual: assumes an individual holds every allele that exists in the population","misconception_tag":"population vs. individual","principle":"Multiple alleles exist in the population, but a diploid individual carries at most two","principle_ids":["multiple"],"correction":"A diploid rabbit carries at most two coat-color alleles. All four alleles exist only across the population.","textbook_evidence":"§12.2, 'Multiple Alleles' (rabbit coat color, figure # to confirm): many alleles of one gene may exist in a population, but each diploid individual has only two alleles of the gene; dominance runs C > c^{ch} > c^h > c.","verify_claims":["§12.2 allele notation for rabbit coat color (C vs. C^+, c^{ch}, c^h, c) and their names","§12.2 dominance order C > c^{ch} > c^h > c","§12.2 explicitly states a diploid individual has only two alleles"],"difficulty":2,"variant_of":null,"verified":false},{"id":"12.2-xlinked-07","concept":"X-linked traits","learning_objective":"Trace X-linked alleles from parents to sons and daughters","scenario":"In fruit flies the eye-color gene is on the X chromosome; red (X^W) is dominant to white (X^w). An AI tutor traced a cross between a white-eyed female (X^wX^w) and a red-eyed male (X^WY).","format":"diagram","visual_spec":{"type":"cross","parents":[{"id":"mother","title":"Mother","pheno":"white eyes","eye":"light","chromosomes":[{"id":"chr-m1","label":"X^w","kind":"X"},{"id":"chr-m2","label":"X^w","kind":"X"}]},{"id":"father","title":"Father","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-f1","label":"X^W","kind":"X"},{"id":"chr-f2","label":"Y","kind":"Y"}]}],"offspring":[{"id":"daughter","title":"Daughters","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-d1","label":"X^w","kind":"X"},{"id":"chr-d2","label":"X^W","kind":"X"}]},{"id":"son","title":"Sons","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-s1","label":"X^W","kind":"X"},{"id":"chr-s2","label":"Y","kind":"Y"}]}],"arrows":[{"id":"arrow-1","from":"chr-m1","to":"chr-d1","label":"mother's X^w to daughter"},{"id":"arrow-2","from":"chr-f1","to":"chr-d2","label":"father's X^W to daughter"},{"id":"arrow-3","from":"chr-f1","to":"chr-s1","label":"father's X^W to son"},{"id":"arrow-4","from":"chr-f2","to":"chr-s2","label":"father's Y to son"}],"claims":[{"id":"claim-1","text":"Daughters receive one X chromosome from each parent, so every daughter is X^WX^w and has red eyes."},{"id":"claim-2","text":"Males are hemizygous: a son has only one X chromosome, so that single allele determines his eye color."},{"id":"claim-3","text":"As traced in the diagram, the sons of this cross have red eyes."}]},"visual_spec_correct":{"type":"cross","parents":[{"id":"mother","title":"Mother","pheno":"white eyes","eye":"light","chromosomes":[{"id":"chr-m1","label":"X^w","kind":"X"},{"id":"chr-m2","label":"X^w","kind":"X"}]},{"id":"father","title":"Father","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-f1","label":"X^W","kind":"X"},{"id":"chr-f2","label":"Y","kind":"Y"}]}],"offspring":[{"id":"daughter","title":"Daughters","pheno":"red eyes","eye":"dark","chromosomes":[{"id":"chr-d1","label":"X^w","kind":"X"},{"id":"chr-d2","label":"X^W","kind":"X"}]},{"id":"son","title":"Sons","pheno":"white eyes","eye":"light","chromosomes":[{"id":"chr-s1","label":"X^w","kind":"X"},{"id":"chr-s2","label":"Y","kind":"Y"}]}],"arrows":[{"id":"arrow-1","from":"chr-m1","to":"chr-d1","label":"mother's X^w to daughter"},{"id":"arrow-2","from":"chr-f1","to":"chr-d2","label":"father's X^W to daughter"},{"id":"arrow-3","from":"chr-m2","to":"chr-s1","label":"mother's X^w to son"},{"id":"arrow-4","from":"chr-f2","to":"chr-s2","label":"father's Y to son"}],"claims":[{"id":"claim-1","text":"Daughters receive one X chromosome from each parent, so every daughter is X^WX^w and has red eyes."},{"id":"claim-2","text":"Males are hemizygous: a son has only one X chromosome, so that single allele determines his eye color."},{"id":"claim-3","text":"A son receives his X from his mother and his Y from his father, so every son is X^wY and has white eyes."}]},"is_flawed":true,"error_target":"arrow-3","alt_targets":["offspring-son","claim-3"],"misconception":"Sex-linkage direction: thinks sons inherit their X chromosome from their father","misconception_tag":"sex-linkage direction","principle":"Males are hemizygous and receive their single X from their mother; the father gives sons a Y","principle_ids":["xlinked"],"correction":"The son's X comes from his mother (X^w); the father contributes the Y. All sons are X^wY with white eyes; all daughters are X^WX^w with red eyes.","textbook_evidence":"§12.2, 'X-Linked Traits' (Drosophila white-eye cross, figure # to confirm): males are hemizygous for X-linked genes; a son receives his X from his mother, so a white-eyed female crossed with a red-eyed male gives white-eyed sons and red-eyed daughters.","verify_claims":["§12.2 uses X^W (red, wild type) and X^w (white) notation","§12.2 shows or describes the white-eyed female × red-eyed male cross and its outcome","§12.2 uses the term 'hemizygous'"],"difficulty":3,"variant_of":null,"verified":false},{"id":"12.2-pedigree-08","concept":"Pedigree analysis","learning_objective":"Infer the mode of inheritance and carrier genotypes from a pedigree","scenario":"An AI tutor analyzed a family pedigree for a rare inherited condition. Two unaffected parents have three children, and one son is affected.","format":"pedigree","visual_spec":{"type":"pedigree","generations":[{"members":[{"id":"I-1","sex":"M","affected":false,"label":"aa"},{"id":"I-2","sex":"F","affected":false,"label":"aa"}]},{"members":[{"id":"II-1","sex":"F","affected":false,"label":"aa"},{"id":"II-2","sex":"M","affected":true,"label":"Aa"},{"id":"II-3","sex":"M","affected":false,"label":"aa"}]}],"matings":[{"parents":["I-1","I-2"],"children":["II-1","II-2","II-3"]}],"claims":[{"id":"claim-1","text":"Neither parent (I-1, I-2) shows the condition, but their son II-2 does."},{"id":"claim-2","text":"The condition must be dominant: II-2 is affected, so he carries a dominant allele (Aa), while his unaffected parents are both aa."},{"id":"claim-3","text":"The unaffected siblings II-1 and II-3 are also aa."}]},"visual_spec_correct":{"type":"pedigree","generations":[{"members":[{"id":"I-1","sex":"M","affected":false,"label":"Aa"},{"id":"I-2","sex":"F","affected":false,"label":"Aa"}]},{"members":[{"id":"II-1","sex":"F","affected":false,"label":"AA or Aa"},{"id":"II-2","sex":"M","affected":true,"label":"aa"},{"id":"II-3","sex":"M","affected":false,"label":"AA or Aa"}]}],"matings":[{"parents":["I-1","I-2"],"children":["II-1","II-2","II-3"]}],"claims":[{"id":"claim-1","text":"Neither parent (I-1, I-2) shows the condition, but their son II-2 does."},{"id":"claim-2","text":"The condition is recessive: II-2 is aa, so each unaffected parent must carry one hidden a allele (both are Aa carriers)."},{"id":"claim-3","text":"The unaffected siblings II-1 and II-3 are AA or Aa."}]},"is_flawed":true,"error_target":"claim-2","alt_targets":["individual-I-1","individual-I-2","individual-II-2"],"misconception":"Genotype/phenotype confusion: assumes unaffected parents cannot carry the allele, so a 'new' trait must be dominant","misconception_tag":"genotype-phenotype confusion","principle":"A recessive allele can be hidden in unaffected heterozygous carriers; unaffected parents with an affected child indicates recessive inheritance","principle_ids":["dominance"],"correction":"The pattern indicates autosomal recessive inheritance: II-2 is aa, and both unaffected parents are Aa carriers. A dominant allele could not appear in a child of two aa parents.","textbook_evidence":"§12.2, pedigree analysis (alkaptonuria example, figure # to confirm): a recessive trait can appear in the child of unaffected parents, who must be heterozygous carriers; recessive alleles are masked in heterozygotes.","verify_claims":["§12.2 includes a pedigree example (alkaptonuria) and the inference that unaffected parents of an affected child are heterozygous","Autosomal assumption: §12.2 example does not involve sex-linkage (confirm before calling it 'autosomal' in feedback)"],"difficulty":3,"variant_of":"12.2-punnett-01","verified":false},{"id":"12.2-lethal-09","concept":"Lethal alleles","learning_objective":"Predict surviving-offspring ratios when an allele is recessive lethal","scenario":"Two animals are both carriers (Aa) of a recessive lethal allele a: embryos with genotype aa do not survive. An AI tutor charted the expected surviving offspring.","format":"chart","visual_spec":{"type":"bar","title":"Expected surviving offspring (from 400 fertilized eggs)","y_label":"Number of surviving offspring","y_max":250,"bars":[{"id":"bar-1","label":"AA","sub":"non-carrier","value":100,"fill":"gold"},{"id":"bar-2","label":"Aa","sub":"carrier","value":200,"fill":"hatch"},{"id":"bar-3","label":"aa","sub":"homozygous recessive","value":100,"fill":"slate"}],"claims":[{"id":"claim-1","text":"Both parents are heterozygous carriers (Aa) of the recessive lethal allele a."},{"id":"claim-2","text":"Among the surviving offspring, the expected ratio is 3 with the dominant phenotype : 1 with the recessive phenotype."},{"id":"claim-3","text":"Carriers (Aa) survive because a is recessive: one A allele is enough for normal development."}]},"visual_spec_correct":{"type":"bar","title":"Expected surviving offspring (from 400 fertilized eggs)","y_label":"Number of surviving offspring","y_max":250,"bars":[{"id":"bar-1","label":"AA","sub":"non-carrier","value":100,"fill":"gold"},{"id":"bar-2","label":"Aa","sub":"carrier","value":200,"fill":"hatch"},{"id":"bar-3","label":"aa","sub":"not viable","value":0,"fill":"slate"}],"claims":[{"id":"claim-1","text":"Both parents are heterozygous carriers (Aa) of the recessive lethal allele a."},{"id":"claim-2","text":"aa embryos do not survive, so survivors are 1 AA : 2 Aa: two-thirds of the surviving offspring are carriers."},{"id":"claim-3","text":"Carriers (Aa) survive because a is recessive: one A allele is enough for normal development."}]},"is_flawed":true,"error_target":"bar-3","alt_targets":["claim-2"],"misconception":"Applies the standard 3:1 ratio without removing the lethal genotype","misconception_tag":"ignores lethality in ratios","principle":"Lethal alleles: homozygous recessive lethal offspring are absent, so survivors are 1 AA : 2 Aa (2:1)","principle_ids":["lethal"],"correction":"aa offspring die, so the survivors are about 100 AA : 200 Aa (1 : 2). Two-thirds of survivors are carriers and none show the recessive phenotype.","textbook_evidence":"§12.2, 'Lethality': a cross between heterozygous carriers of a recessive lethal allele gives surviving offspring in a 2 : 1 ratio (carriers : non-carriers) because homozygous recessive offspring do not survive.","verify_claims":["§12.2 discusses recessive lethal alleles and the resulting 2:1 ratio among survivors","Whether §12.2 frames the ratio as 2 heterozygous : 1 homozygous dominant (wording)"],"difficulty":3,"variant_of":null,"verified":false},{"id":"12.2-genopheno-10","concept":"Genotype vs. phenotype","learning_objective":"Explain how individuals with the same phenotype can differ in genotype","scenario":"A student asked an AI tutor whether two plants that look identical must be genetically identical. Here is its answer.","format":"text","visual_spec":{"type":"text","claims":[{"id":"claim-1","text":"Two plants with the same phenotype can have different genotypes."},{"id":"claim-2","text":"For example, a pea plant with genotype YY and one with genotype Yy both produce yellow seeds."},{"id":"claim-3","text":"This happens because the dominant Y allele masks the recessive y allele in the heterozygote."},{"id":"claim-4","text":"Only a plant with two recessive alleles (yy) shows the green phenotype."},{"id":"claim-5","text":"A test cross with a yy plant can tell the YY and Yy plants apart."}]},"visual_spec_correct":null,"is_flawed":false,"error_target":"claim-3","alt_targets":["claim-2"],"misconception":"If rejected: believing phenotype directly reveals genotype","misconception_tag":"genotype-phenotype confusion","principle":"Dominance: the dominant allele masks the recessive in a heterozygote, so YY and Yy share a phenotype","principle_ids":["dominance"],"correction":"No correction needed. YY and Yy plants are both yellow because Y is dominant; only yy is green, and a test cross distinguishes YY from Yy.","textbook_evidence":"§12.2, 'Phenotypes and Genotypes' and dominant/recessive discussion: an organism's observable traits (phenotype) do not always reveal its alleles (genotype); a heterozygote shows the dominant phenotype.","verify_claims":["§12.2 definitions of phenotype and genotype","§12.2 states that individuals with the same phenotype can have different genotypes"],"difficulty":1,"variant_of":null,"verified":false}]};
+/*END:ITEMS*/</script>
+<script>/*BEGIN:RENDER_JS*/
+/* Critical Lens: shared renderers. Every visual is generated from item.visual_spec,
+   so new variants are new data, not new pictures. build.js inlines this file into
+   index.html and feedback-form.html. */
+(function (global) {
+  'use strict';
+
+  let uid = 0;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Genetic notation in item text uses ^X or ^{xy} for superscripts (X^w, L^M, c^{ch}).
+  // Unicode modifier letters render unreadably small in many serif fonts, so we mark up instead.
+  const SUP = /\^\{([^}]*)\}|\^([A-Za-z0-9+])/g;
+  const UNI = { M: 'ᴹ', N: 'ᴺ', R: 'ᴿ', W: 'ᵂ', w: 'ʷ', h: 'ʰ', ch: 'ᶜʰ', '+': '⁺' };
+  const plain = s => String(s).replace(SUP, (m, a, b) => UNI[a || b] || (a || b));
+  const rich = s => esc(s).replace(SUP, (m, a, b) => `<sup>${a || b}<\/sup>`);
+  // SVG has no <sup>; shift a smaller tspan up, then reset the baseline.
+  const rs = s => esc(s).replace(SUP, (m, a, b) =>
+    `<tspan dy="-0.5em" font-size="72%">${a || b}<\/tspan><tspan dy="0.36em">\u200b<\/tspan>`);
+
+  // Colorblind-safe: phenotypes are never encoded by hue alone. Each fill token pairs a
+  // tone with a pattern or a value contrast, and every mark also carries a text label.
+  const FILLS = {
+    gold: { fill: '#f1cf6b', ink: '#3b2f05' },
+    light: { fill: '#ffffff', ink: '#1f2733' },
+    dark: { fill: '#5b2333', ink: '#ffffff' },
+    slate: { fill: '#a3afbf', ink: '#1f2733' },
+    blue: { fill: '#bcd3ea', ink: '#14304f' },
+    rose: { fill: '#efc9d3', ink: '#4a1626' },
+    hatch: { fill: 'url(#P-hatch)', ink: '#14303a' },
+    dots: { fill: 'url(#P-dots)', ink: '#4a1626' },
+    affected: { fill: 'url(#P-affected)', ink: '#ffffff' }
+  };
+  const fill = (token, p) => (FILLS[token] || FILLS.light).fill.replace('P-', p + '-');
+  const ink = token => (FILLS[token] || FILLS.light).ink;
+
+  function defs(p) {
+    return `<defs>
+      <pattern id="${p}-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="8" height="8" fill="#d6e6ec"/><rect width="3" height="8" fill="#4f8797"/><\/pattern>
+      <pattern id="${p}-dots" width="9" height="9" patternUnits="userSpaceOnUse">
+        <rect width="9" height="9" fill="#f5d9e2"/><circle cx="4.5" cy="4.5" r="2" fill="#b0577a"/><\/pattern>
+      <pattern id="${p}-affected" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="7" height="7" fill="#2e3a52"/><rect width="2" height="7" fill="#7e8bab"/><\/pattern>
+      <marker id="${p}-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/><\/marker>
+    <\/defs>`;
+  }
+
+  // Attributes for a selectable element. Several SVG nodes may share one target
+  // (e.g. an antigen glyph and its legend entry); only the first gets the DOM id.
+  function sel(o, target, label) {
+    let a = `class="sel" data-target="${esc(target)}" data-label="${esc(plain(label))}"`;
+    if (o.interactive) a += ` tabindex="0" role="button" aria-pressed="false" aria-label="${esc(plain(label))}"`;
+    if (o.ids && !o.used.has(target)) { o.used.add(target); a += ` id="${esc(target)}"`; }
+    return a;
+  }
+
+  const svgOpen = (w, h, label, p) =>
+    `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(plain(label))}" class="vis-svg" style="max-width:${w}px">${defs(p)}`;
+
+  function plate(cx, cy, w, h) {
+    return `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="6" fill="#fff" fill-opacity=".9"/>`;
+  }
+
+  /* ---------- Punnett square ---------- */
+  function punnett(s, o, p) {
+    const n = s.top.length, cs = 108, x0 = 128, y0 = 92;
+    const W = x0 + n * cs + 24, legendY = y0 + n * cs + 34, H = legendY + 26;
+    let g = svgOpen(W, H, 'Punnett square', p);
+    g += `<text x="${x0 + (n * cs) / 2}" y="22" class="t-lab" text-anchor="middle">${rs(s.top_label)}<\/text>`;
+    g += `<text x="20" y="${y0 + (n * cs) / 2}" class="t-lab" text-anchor="middle" transform="rotate(-90 20 ${y0 + (n * cs) / 2})">${rs(s.left_label)}<\/text>`;
+    s.top.forEach((a, i) => {
+      const cx = x0 + i * cs + cs / 2;
+      g += `<circle cx="${cx}" cy="58" r="21" class="gamete"/><text x="${cx}" y="65" class="t-allele" text-anchor="middle">${rs(a)}<\/text>`;
+    });
+    s.left.forEach((a, j) => {
+      const cy = y0 + j * cs + cs / 2;
+      g += `<circle cx="${x0 - 36}" cy="${cy}" r="21" class="gamete"/><text x="${x0 - 36}" y="${cy + 7}" class="t-allele" text-anchor="middle">${rs(a)}<\/text>`;
+    });
+    s.cells.forEach((row, r) => row.forEach((c, k) => {
+      const t = `cell-r${r + 1}c${k + 1}`, x = x0 + k * cs, y = y0 + r * cs, st = s.phenotypes[c.ph];
+      g += `<g ${sel(o, t, `Punnett cell row ${r + 1}, column ${k + 1}: ${c.g}, ${st.label.toLowerCase()}`)}>
+        <rect x="${x}" y="${y}" width="${cs}" height="${cs}" fill="${fill(st.fill, p)}" class="hl box"/>
+        ${plate(x + cs / 2, y + cs / 2, 78, 52)}
+        <text x="${x + cs / 2}" y="${y + cs / 2 + 2}" class="t-geno" text-anchor="middle">${rs(c.g)}<\/text>
+        <text x="${x + cs / 2}" y="${y + cs / 2 + 19}" class="t-small" text-anchor="middle">${rs(c.ph)}<\/text>
+      <\/g>`;
+    }));
+    let lx = x0;
+    Object.values(s.phenotypes).forEach(ph => {
+      g += `<rect x="${lx}" y="${legendY - 12}" width="16" height="16" fill="${fill(ph.fill, p)}" stroke="#4a5568"/>
+        <text x="${lx + 22}" y="${legendY + 1}" class="t-small">${rs(ph.label)}<\/text>`;
+      lx += 22 + ph.label.length * 7 + 22;
+    });
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Pedigree ---------- */
+  function pedigree(s, o, p) {
+    const W = 620, gy = 66, gap = 150, r = 21, pos = {};
+    s.generations.forEach((gen, gi) => {
+      const sp = gen.spacing || (gen.members.length > 2 ? 150 : 190);
+      gen.members.forEach((m, i) => {
+        pos[m.id] = { x: W / 2 + (i - (gen.members.length - 1) / 2) * sp, y: gy + gi * gap, m };
+      });
+    });
+    const H = gy + (s.generations.length - 1) * gap + 104;
+    let g = svgOpen(W, H, 'Family pedigree', p);
+    const roman = ['I', 'II', 'III', 'IV'];
+    s.generations.forEach((gen, gi) => {
+      g += `<text x="18" y="${gy + gi * gap + 6}" class="t-lab">${roman[gi]}<\/text>`;
+    });
+    (s.matings || []).forEach(mt => {
+      const [a, b] = mt.parents.map(id => pos[id]);
+      const y = a.y, mid = (a.x + b.x) / 2, sibY = y + gap / 2;
+      g += `<line x1="${a.x + r}" y1="${y}" x2="${b.x - r}" y2="${y}" class="pline"/>`;
+      g += `<line x1="${mid}" y1="${y}" x2="${mid}" y2="${sibY}" class="pline"/>`;
+      const kids = mt.children.map(id => pos[id]);
+      const xs = kids.map(k => k.x);
+      g += `<line x1="${Math.min(...xs, mid)}" y1="${sibY}" x2="${Math.max(...xs, mid)}" y2="${sibY}" class="pline"/>`;
+      kids.forEach(k => { g += `<line x1="${k.x}" y1="${sibY}" x2="${k.x}" y2="${k.y - r}" class="pline"/>`; });
+    });
+    Object.values(pos).forEach(({ x, y, m }) => {
+      const f = m.affected ? fill('affected', p) : '#ffffff';
+      const shape = m.sex === 'M'
+        ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${f}" class="hl sym"/>`
+        : `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" class="hl sym"/>`;
+      const desc = `Individual ${m.id}, ${m.sex === 'M' ? 'male' : 'female'}, ${m.affected ? 'affected' : 'unaffected'}${m.label ? ', labeled ' + m.label : ''}`;
+      g += `<g ${sel(o, 'individual-' + m.id, desc)}>
+        <rect x="${x - 46}" y="${y - r - 22}" width="92" height="${2 * r + 64}" class="hit"/>
+        ${shape}
+        <text x="${x - r - 6}" y="${y - r - 6}" class="t-tiny" text-anchor="end">${esc(m.id)}<\/text>
+        ${m.label ? `<text x="${x}" y="${y + r + 22}" class="t-geno-sm" text-anchor="middle">${rs(m.label)}<\/text>` : ''}
+      <\/g>`;
+    });
+    const ly = H - 22;
+    g += `<rect x="40" y="${ly - 12}" width="16" height="16" fill="#fff" class="sym"/><text x="62" y="${ly + 1}" class="t-small">Unaffected male<\/text>
+      <circle cx="200" cy="${ly - 4}" r="8" fill="#fff" class="sym"/><text x="214" y="${ly + 1}" class="t-small">Unaffected female<\/text>
+      <rect x="350" y="${ly - 12}" width="16" height="16" fill="${fill('affected', p)}" class="sym"/><text x="372" y="${ly + 1}" class="t-small">Affected (shaded)<\/text>`;
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Flowchart ---------- */
+  function flowchart(s, o, p) {
+    const W = s.width || 620, H = s.height || 420, N = {};
+    s.nodes.forEach(n => { N[n.id] = n; });
+    let g = svgOpen(W, H, 'Flowchart', p);
+    s.arrows.forEach(a => {
+      const f = N[a.from], t = N[a.to];
+      const x1 = f.x + f.w / 2, y1 = f.y + f.h, x2 = t.x + t.w / 2, y2 = t.y - 3;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, lw = a.label.length * 6.6 + 16;
+      g += `<g ${sel(o, a.id, `Arrow from "${f.text[0]}" to "${t.text[0]}": ${a.label}`)}>
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hit-line"/>
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="hl arrow" marker-end="url(#${p}-head)"/>
+        <rect x="${mx - lw / 2}" y="${my - 11}" width="${lw}" height="20" rx="10" class="arrow-tag"/>
+        <text x="${mx}" y="${my + 3}" class="t-tiny" text-anchor="middle">${rs(a.label)}<\/text>
+      <\/g>`;
+    });
+    s.nodes.forEach(n => {
+      const lines = n.text, cy = n.y + n.h / 2 - (lines.length - 1) * 9;
+      g += `<g ${sel(o, 'node-' + n.id, `Box: ${lines.join(' ')}`)}>
+        <rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" class="hl node"/>
+        ${lines.map((l, i) => `<text x="${n.x + n.w / 2}" y="${cy + i * 18 + 5}" class="${i ? 't-small' : 't-node'}" text-anchor="middle">${rs(l)}<\/text>`).join('')}
+      <\/g>`;
+    });
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Bar chart ---------- */
+  function bar(s, o, p) {
+    const W = 560, H = 340, x0 = 78, top = 52, ph = 200, base = top + ph;
+    const ymax = s.y_max || Math.max(...s.bars.map(b => b.value)) || 1;
+    const col = (W - x0 - 24) / s.bars.length, bw = Math.min(96, col * 0.6);
+    let g = svgOpen(W, H, s.title, p);
+    g += `<text x="${W / 2}" y="24" class="t-lab" text-anchor="middle">${rs(s.title)}<\/text>`;
+    for (let i = 0; i <= 4; i++) {
+      const v = Math.round((ymax * i) / 4), y = base - (ph * i) / 4;
+      g += `<line x1="${x0}" y1="${y}" x2="${W - 20}" y2="${y}" class="gridline"/>
+        <text x="${x0 - 8}" y="${y + 4}" class="t-tiny" text-anchor="end">${v}<\/text>`;
+    }
+    g += `<text x="18" y="${top + ph / 2}" class="t-small" text-anchor="middle" transform="rotate(-90 18 ${top + ph / 2})">${rs(s.y_label)}<\/text>`;
+    s.bars.forEach((b, i) => {
+      const cx = x0 + col * i + col / 2, h = (ph * b.value) / ymax, x = cx - bw / 2;
+      g += `<g ${sel(o, b.id, `Bar ${b.label} (${b.sub}): ${b.value}`)}>
+        <rect x="${cx - col / 2 + 6}" y="${top - 8}" width="${col - 12}" height="${ph + 60}" class="hit"/>
+        <rect x="${x}" y="${base - h}" width="${bw}" height="${Math.max(h, 0)}" fill="${fill(b.fill, p)}" class="hl bar"/>
+        ${b.value === 0 ? `<line x1="${x}" y1="${base}" x2="${x + bw}" y2="${base}" class="zero"/>` : ''}
+        <text x="${cx}" y="${base - h - 8}" class="t-node" text-anchor="middle">${b.value}<\/text>
+        <text x="${cx}" y="${base + 22}" class="t-node" text-anchor="middle">${rs(b.label)}<\/text>
+        <text x="${cx}" y="${base + 40}" class="t-tiny" text-anchor="middle">${rs(b.sub)}<\/text>
+      <\/g>`;
+    });
+    g += `<line x1="${x0}" y1="${base}" x2="${W - 20}" y2="${base}" class="axis"/>`;
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Cell surface diagram ---------- */
+  function glyph(shape, x, y, sz, f) {
+    if (shape === 'triangle') return `<path d="M${x},${y - sz} L${x + sz},${y + sz * 0.8} L${x - sz},${y + sz * 0.8} Z" fill="${f}" class="hl glyph"/>`;
+    if (shape === 'square') return `<rect x="${x - sz * 0.85}" y="${y - sz * 0.85}" width="${sz * 1.7}" height="${sz * 1.7}" fill="${f}" class="hl glyph"/>`;
+    return `<path d="M${x},${y - sz * 1.15} L${x + sz * 1.15},${y} L${x},${y + sz * 1.15} L${x - sz * 1.15},${y} Z" fill="${f}" class="hl glyph"/>`;
+  }
+  function cell(s, o, p) {
+    const W = 580, H = 330, cx = 190, cy = 160, R = 104;
+    let g = svgOpen(W, H, s.cell_label, p);
+    g += `<ellipse cx="${cx}" cy="${cy}" rx="${R}" ry="${R}" class="rbc"/>
+      <ellipse cx="${cx}" cy="${cy}" rx="${R * 0.5}" ry="${R * 0.5}" class="rbc-in"/>
+      <text x="${cx}" y="${cy + 5}" class="t-small" text-anchor="middle">cell interior<\/text>`;
+    // Interleave antigen types round-robin so mixed surfaces read as mixed.
+    const pools = s.antigens.map(a => Array(a.count).fill(a.type)), seq = [];
+    while (pools.some(q => q.length)) pools.forEach(q => q.length && seq.push(q.shift()));
+    seq.forEach((type, i) => {
+      const t = s.types[type], ang = (i / seq.length) * Math.PI * 2 - Math.PI / 2;
+      const sx = cx + Math.cos(ang) * R, sy = cy + Math.sin(ang) * R;
+      const gx = cx + Math.cos(ang) * (R + 22), gy = cy + Math.sin(ang) * (R + 22);
+      g += `<g ${sel(o, 'antigen-' + type, `${t.label} on the cell surface`)}>
+        <line x1="${sx}" y1="${sy}" x2="${gx}" y2="${gy}" class="stalk"/>
+        ${glyph(t.shape, gx, gy, 13, fill(t.fill, p))}
+        <text x="${gx}" y="${gy + 4}" class="t-glyph" text-anchor="middle" fill="${ink(t.fill)}">${rs(t.short)}<\/text>
+      <\/g>`;
+    });
+    const present = [...new Set(seq)];
+    g += `<text x="372" y="86" class="t-lab">Surface antigens<\/text>`;
+    present.forEach((type, i) => {
+      const t = s.types[type], y = 124 + i * 46;
+      g += `<g ${sel(o, 'antigen-' + type, `Legend: ${t.label}`)}>
+        <rect x="362" y="${y - 22}" width="200" height="40" class="hit"/>
+        ${glyph(t.shape, 386, y, 12, fill(t.fill, p))}
+        <text x="386" y="${y + 4}" class="t-glyph" text-anchor="middle" fill="${ink(t.fill)}">${rs(t.short)}<\/text>
+        <text x="410" y="${y + 5}" class="t-node">${rs(t.label)}<\/text>
+      <\/g>`;
+    });
+    g += `<text x="${cx}" y="${H - 8}" class="t-lab" text-anchor="middle">${rs(s.cell_label)}<\/text>`;
+    return g + '<\/svg>';
+  }
+
+  /* ---------- Sex-linked cross diagram ---------- */
+  function cross(s, o, p) {
+    const W = 640, H = 426, bw = 230, bh = 142, xs = [40, 370], C = {};
+    let g = svgOpen(W, H, 'Inheritance diagram', p);
+    const box = (ind, x, y, row) => {
+      const eyeF = ind.eye === 'dark' ? fill('dark', p) : '#ffffff';
+      // Labels sit on the side arrows don't cross: top for parents (arrows leave below),
+      // bottom for offspring (arrows arrive from above).
+      const top = row === 'p', titleY = top ? y + 24 : y + bh - 34, phenoY = top ? y + 45 : y + bh - 13;
+      let b = `<g ${sel(o, (top ? 'parent-' : 'offspring-') + ind.id, `${ind.title}: ${ind.chromosomes.map(c => c.label).join('')}, ${ind.pheno}`)}>
+        <rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="12" class="hl node"/>
+        <text x="${x + 16}" y="${titleY}" class="t-node">${rs(ind.title)}<\/text>
+        <ellipse cx="${x + 25}" cy="${phenoY - 4}" rx="9" ry="7" fill="${eyeF}" class="eye"/>
+        <text x="${x + 40}" y="${phenoY}" class="t-small">${rs(ind.pheno)}<\/text>`;
+      ind.chromosomes.forEach((c, i) => {
+        const cx = x + bw / 2 + (i ? 34 : -34), h = c.kind === 'Y' ? 34 : 50, ty = top ? y + 58 : y + 16;
+        C[c.id] = { x: cx, top: ty, bottom: ty + h + 22 };
+        b += `<rect x="${cx - 9}" y="${ty}" width="18" height="${h}" rx="9" class="chrom ${c.kind === 'Y' ? 'chrom-y' : ''}"/>
+          <text x="${cx}" y="${ty + h + 18}" class="t-geno-sm" text-anchor="middle">${rs(c.label)}<\/text>`;
+      });
+      return b + '<\/g>';
+    };
+    s.parents.forEach((ind, i) => { g += box(ind, xs[i], 14, 'p'); });
+    s.offspring.forEach((ind, i) => { g += box(ind, xs[i], 270, "o"); });
+    g += `<text x="12" y="80" class="t-lab" transform="rotate(-90 12 80)">Parents<\/text>
+      <text x="12" y="340" class="t-lab" transform="rotate(-90 12 340)">Offspring<\/text>`;
+    s.arrows.forEach(a => {
+      const f = C[a.from], t = C[a.to];
+      const y1 = f.bottom + 2, y2 = t.top - 6;
+      const d = `M${f.x},${y1} C${f.x},${y1 + 56} ${t.x},${y2 - 56} ${t.x},${y2}`;
+      g += `<g ${sel(o, a.id, `Inheritance arrow: ${a.label}`)}>
+        <path d="${d}" class="hit-line" fill="none"/>
+        <path d="${d}" class="hl arrow" fill="none" marker-end="url(#${p}-head)"/>
+      <\/g>`;
+    });
+    return g + '<\/svg>';
+  }
+
+  const RENDERERS = { punnett, pedigree, flowchart, bar, cell, cross };
+
+  function claims(list, o, asProse) {
+    if (!list || !list.length) return '';
+    const parts = list.map((c, i) =>
+      `<span ${sel(o, c.id, `Sentence ${i + 1}: ${c.text}`)}><span class="hl-text">${rich(c.text)}<\/span><\/span>`);
+    return `<p class="ai-prose${asProse ? ' ai-prose-lg' : ''}">${parts.join(' ')}<\/p>`;
+  }
+
+  /* render(spec, {interactive, ids}) -> HTML string: figure (if any) + AI explanation text */
+  function render(spec, opts) {
+    const o = Object.assign({ interactive: false, ids: false }, opts, { used: new Set() });
+    const p = 'cl' + (++uid);
+    const fn = RENDERERS[spec.type];
+    const fig = fn ? `<figure class="vis">${fn(spec, o, p)}<\/figure>` : '';
+    return fig + `<div class="ai-text">${claims(spec.claims, o, !fn)}<\/div>`;
+  }
+
+  // Human-readable name for any target id, used in feedback text.
+  function describeTarget(spec, target) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = render(spec, {});
+    const el = tmp.querySelector(`[data-target="${CSS.escape(target)}"]`);
+    return el ? el.getAttribute('data-label') : target;
+  }
+
+  global.CLRender = { render, describeTarget, esc, rich, plain };
+})(window);
+
+/*END:RENDER_JS*/</script>
+<script>
+(function () {
+  'use strict';
+  const { render, describeTarget, esc, rich } = window.CLRender;
+  const BANK = window.CL_ITEMS;
+  const PRINCIPLES = BANK.principles;
+  const params = new URLSearchParams(location.search);
+  const DEV = params.has('dev');
+  // strict=1 withholds unverified items (generation principle 7). Off by default while the seed bank is in review.
+  const STRICT = params.has('strict');
+  const ITEMS = STRICT ? BANK.items.filter(i => i.verified) : BANK.items;
+  const byId = Object.fromEntries(BANK.items.map(i => [i.id, i]));
+  const MIN_WORDS = 15;
+
+  const S = {
+    sessionId: 'sess-' + Date.now().toString(36),
+    startedAt: new Date().toISOString(),
+    seen: [], results: [], item: null, ans: null, phase: 'intro', lastRoute: null
+  };
+  const app = document.getElementById('app');
+  const $ = sel => app.querySelector(sel);
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  const words = s => (s || '').trim().split(/\s+/).filter(Boolean).length;
+  const pct = (a, b) => b ? Math.round((100 * a) / b) + '%' : 'n/a';
+
+  function download(name, data) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function sessionPayload() {
+    return { session_id: S.sessionId, started_at: S.startedAt, bank: BANK.meta.source, strict_mode: STRICT, results: S.results, summary: summarize() };
+  }
+  document.getElementById('export-btn').addEventListener('click', () => download(`critical-lens-${S.sessionId}.json`, sessionPayload()));
+
+  function updateProgress() {
+    const done = S.results.length, n = ITEMS.length;
+    document.getElementById('prog-label').textContent = S.phase === 'summary' ? `Complete · ${done} of ${n}` : S.item ? `Item ${S.seen.length} of ${n}` : 'Not started';
+    document.getElementById('prog-fill').style.width = (100 * done / n) + '%';
+    document.getElementById('export-btn').disabled = !done;
+  }
+
+  /* ---------- Adaptive routing ---------- */
+  const family = it => it.variant_of || it.id;
+  function pickNext() {
+    const unseen = ITEMS.filter(i => !S.seen.includes(i.id));
+    if (!unseen.length) return null;
+    const last = S.results[S.results.length - 1];
+    const byDiff = (a, b) => a.difficulty - b.difficulty || ITEMS.indexOf(a) - ITEMS.indexOf(b);
+    if (last && last.missed) {
+      // Missed: re-test the same misconception in a different form before moving on.
+      const lastItem = byId[last.item_id];
+      const sib = unseen.filter(i => family(i) === family(lastItem)).sort(byDiff)[0];
+      if (sib) { S.lastRoute = { reason: 'variant', from: last.item_id }; return sib; }
+    }
+    const cur = last ? byId[last.item_id].difficulty : 1;
+    const up = unseen.filter(i => i.difficulty >= cur).sort(byDiff)[0];
+    S.lastRoute = { reason: last ? 'difficulty' : 'start', from: last ? last.item_id : null };
+    return up || unseen.sort(byDiff)[0];
+  }
+
+  /* ---------- Intro ---------- */
+  function intro() {
+    S.phase = 'intro';
+    app.innerHTML = `<section class="hero card">
+      <h1>Can you catch the AI?</h1>
+      <p>You'll review ${ITEMS.length} explanations and diagrams written by an AI tutor about Mendelian inheritance (OpenStax Biology 2e, §12.2). Some are accurate. Some contain <b>one</b> conceptual error. You won't be told which.</p>
+      <p>For each case:</p>
+      <ol>
+        <li><b>Decide</b>: accept it as accurate, or reject it.</li>
+        <li><b>Mark</b> the faulty part (or, if you accept, the part that carries the key reasoning). Click a Punnett cell, a pedigree symbol, an arrow, a bar or a sentence.</li>
+        <li><b>Name the principle</b> involved.</li>
+        <li><b>Justify</b> with Claim, Evidence and Reasoning, and propose a correction if you rejected.</li>
+        <li>Then you'll see textbook-grounded feedback and get one chance to <b>revise</b>.</li>
+      </ol>
+      <p class="note">Everything runs in this page; nothing is sent anywhere. Use “Export results” at any time to save your answers.</p>
+      ${STRICT && !ITEMS.length ? '<p class="note"><b>Strict mode:</b> no verified items are available yet.</p>' : ''}
+      <button class="btn btn-primary" id="start" type="button" ${ITEMS.length ? '' : 'disabled'}>Start the first case</button>
+    </section>`;
+    $('#start').addEventListener('click', () => show(pickNext()));
+    updateProgress();
+  }
+
+  /* ---------- Item screen ---------- */
+  function principleOptions() {
+    return `<option value="">Choose a principle…</option>` +
+      PRINCIPLES.map(p => `<option value="${p.id}" title="${esc(p.detail)}">${esc(p.label)}</option>`).join('') +
+      `<option value="other">Other (describe)</option>`;
+  }
+
+  function show(item) {
+    if (!item) return summary();
+    S.item = item; S.phase = 'item';
+    if (!S.seen.includes(item.id)) S.seen.push(item.id);
+    S.ans = { verdict: null, mark: null, principle: '', other: '', t0: performance.now(), submitted: false };
+    const routeNote = S.lastRoute && S.lastRoute.reason === 'variant'
+      ? `<p class="note">This case revisits an idea from your previous answer in a different form.</p>` : '';
+    app.innerHTML = `
+      <div class="grid">
+        <section class="card" aria-labelledby="case-title">
+          <div class="case-head">
+            <span class="chip">${esc(item.concept)}</span>
+            ${DEV && !item.verified ? '<span class="chip chip-unverified" title="Not yet checked against the §12.2 text">UNVERIFIED</span>' : ''}
+            ${DEV ? `<span class="chip">${esc(item.id)} · d${item.difficulty}</span>` : ''}
+          </div>
+          <h2 id="case-title" class="sr-only">Case ${S.seen.length}</h2>
+          <p class="lo">Learning objective: ${esc(item.learning_objective)}</p>
+          ${routeNote}
+          <p class="scenario">${rich(item.scenario)}</p>
+          <div class="ai-card">
+            <div class="ai-tag">AI tutor output</div>
+            <div id="case-visual" class="interactive">${render(item.visual_spec, { interactive: true, ids: true })}</div>
+          </div>
+          <div class="mark-hint" id="mark-hint" aria-live="polite">Make your decision in step 1, then mark the visual or text.</div>
+        </section>
+        <aside class="steps" aria-label="Your critique">
+          <div class="step" id="s1">
+            <h3><span class="num">1</span> Verdict</h3>
+            <div class="choice" role="group" aria-label="Verdict">
+              <button type="button" data-v="accept" aria-pressed="false">Accept<small>as accurate</small></button>
+              <button type="button" data-v="reject" aria-pressed="false">Reject<small>contains an error</small></button>
+            </div>
+          </div>
+          <div class="step locked" id="s2">
+            <h3><span class="num">2</span> <span id="s2-title">Mark it</span></h3>
+            <div class="note" id="s2-body">Click an element in the case on the left. Keyboard: Tab to it, then Enter.</div>
+          </div>
+          <div class="step locked" id="s3">
+            <h3><span class="num">3</span> Principle</h3>
+            <label class="f" for="principle" id="s3-label">Which principle does it violate?</label>
+            <select id="principle">${principleOptions()}</select>
+            <input type="text" id="principle-other" placeholder="Describe the principle" hidden aria-label="Other principle">
+          </div>
+          <div class="step locked" id="s4">
+            <h3><span class="num">4</span> Claim · Evidence · Reasoning</h3>
+            ${cerFields('', { showCorrection: false })}
+            <div class="wc" id="wc">0 / ${MIN_WORDS} words across Claim, Evidence and Reasoning</div>
+            <div class="submit-row">
+              <span class="req" id="req"></span>
+              <button class="btn btn-primary" type="button" id="submit" disabled>Submit critique</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <section id="feedback" hidden></section>`;
+    wireItem();
+    updateProgress();
+    window.scrollTo({ top: 0 });
+  }
+
+  function cerFields(prefix, v = {}) {
+    return `
+      <label class="f" for="${prefix}claim">Claim <span>· your judgment in one sentence</span></label>
+      <textarea id="${prefix}claim" rows="2">${esc(v.claim || '')}</textarea>
+      <label class="f" for="${prefix}evidence">Evidence <span>· what in the visual or text</span></label>
+      <textarea id="${prefix}evidence" rows="2">${esc(v.evidence || '')}</textarea>
+      <label class="f" for="${prefix}reasoning">Reasoning <span>· which principle connects them</span></label>
+      <textarea id="${prefix}reasoning" rows="3">${esc(v.reasoning || '')}</textarea>
+      <div class="corr-wrap" ${v.showCorrection === false ? 'hidden' : ''}>
+        <label class="f" for="${prefix}correction">Proposed correction <span>· required when you reject</span></label>
+        <textarea id="${prefix}correction" rows="2">${esc(v.correction || '')}</textarea>
+      </div>`;
+  }
+
+  function wireItem() {
+    const vis = $('#case-visual');
+    $('#s1').querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', () => setVerdict(b.dataset.v)));
+    const pick = el => {
+      if (S.ans.submitted) return;
+      if (!S.ans.verdict) { toast('Choose Accept or Reject first.'); return; }
+      setMark(el.dataset.target, el.dataset.label);
+    };
+    vis.addEventListener('click', e => { const el = e.target.closest('.sel'); if (el) pick(el); });
+    vis.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const el = e.target.closest('.sel'); if (!el) return;
+      e.preventDefault(); pick(el);
+    });
+    $('#principle').addEventListener('change', e => {
+      S.ans.principle = e.target.value;
+      $('#principle-other').hidden = e.target.value !== 'other';
+      if (e.target.value === 'other') $('#principle-other').focus();
+      refresh();
+    });
+    $('#principle-other').addEventListener('input', e => { S.ans.other = e.target.value; refresh(); });
+    ['claim', 'evidence', 'reasoning', 'correction'].forEach(k => $('#' + k).addEventListener('input', refresh));
+    $('#submit').addEventListener('click', submit);
+    refresh();
+  }
+
+  function setVerdict(v) {
+    S.ans.verdict = v;
+    $('#s1').querySelectorAll('button[data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    const reject = v === 'reject';
+    $('#s2-title').textContent = reject ? 'Mark the faulty part' : 'Mark the key reasoning';
+    $('#s2-body').innerHTML = reject
+      ? 'Click the one element (cell, symbol, arrow, bar or sentence) that is wrong.'
+      : 'Click the one element that carries the key reasoning that makes this correct.';
+    $('#s3-label').textContent = reject ? 'Which principle does it violate?' : 'Which principle makes it correct?';
+    $('.corr-wrap').hidden = !reject;
+    refresh();
+  }
+
+  function setMark(target, label) {
+    S.ans.mark = target; S.ans.markLabel = label;
+    const vis = $('#case-visual');
+    vis.querySelectorAll('.sel').forEach(el => {
+      const on = el.dataset.target === target;
+      el.classList.toggle('is-selected', on);
+      if (el.hasAttribute('aria-pressed')) el.setAttribute('aria-pressed', String(on));
+    });
+    $('#s2-body').innerHTML = `Marked: <strong>${esc(label)}</strong><br><span class="note">Click another element to change it.</span>`;
+    $('#mark-hint').innerHTML = `Marked: <strong>${esc(label)}</strong>`;
+    refresh();
+  }
+
+  function readCER(prefix = '') {
+    const g = k => (app.querySelector('#' + prefix + k) || {}).value || '';
+    return { claim: g('claim').trim(), evidence: g('evidence').trim(), reasoning: g('reasoning').trim(), correction: S.ans.verdict === 'reject' ? g('correction').trim() : '' };
+  }
+
+  function refresh() {
+    const a = S.ans, cer = readCER();
+    const n = words(cer.claim) + words(cer.evidence) + words(cer.reasoning);
+    const principleOk = a.principle && (a.principle !== 'other' || a.other.trim());
+    const corrOk = a.verdict !== 'reject' || cer.correction.length > 0;
+    const steps = [!!a.verdict, !!a.mark, !!principleOk, n >= MIN_WORDS && corrOk];
+    ['#s1', '#s2', '#s3', '#s4'].forEach((id, i) => {
+      $(id).classList.toggle('done', steps[i]);
+      $(id).classList.toggle('locked', a.submitted || (i > 0 && !steps.slice(0, i).every(Boolean)));
+    });
+    if (a.submitted) $('#s1').classList.add('locked');
+    const wc = $('#wc');
+    wc.textContent = `${n} / ${MIN_WORDS} words across Claim, Evidence and Reasoning`;
+    wc.classList.toggle('ok', n >= MIN_WORDS);
+    const missing = [];
+    if (!a.verdict) missing.push('verdict'); if (!a.mark) missing.push('mark');
+    if (!principleOk) missing.push('principle'); if (n < MIN_WORDS) missing.push(`${MIN_WORDS - n} more words`);
+    if (!corrOk) missing.push('correction');
+    $('#req').textContent = missing.length ? 'Still needed: ' + missing.join(', ') : 'Ready to submit.';
+    $('#submit').disabled = a.submitted || missing.length > 0;
+  }
+
+  /* ---------- Submit, feedback, revise ---------- */
+  function principleLabel(a) {
+    if (a.principle === 'other') return 'Other: ' + a.other.trim();
+    const p = PRINCIPLES.find(x => x.id === a.principle);
+    return p ? p.label : '';
+  }
+
+  function submit() {
+    const it = S.item, a = S.ans;
+    a.submitted = true;
+    const verdictCorrect = (a.verdict === 'reject') === it.is_flawed;
+    const targets = [it.error_target, ...(it.alt_targets || [])];
+    const markCorrect = targets.includes(a.mark);
+    const principleCorrect = it.principle_ids.includes(a.principle);
+    const missed = !verdictCorrect || !markCorrect;
+    const result = {
+      item_id: it.id,
+      verdict: a.verdict,
+      verdict_correct: verdictCorrect,
+      marked_element: a.mark,
+      mark_correct: markCorrect,
+      principle_chosen: principleLabel(a),
+      principle_correct: principleCorrect,
+      cer: readCER(),
+      cer_revised: null,
+      misconception_flag: missed ? it.misconception_tag : null,
+      time_sec: Math.round((performance.now() - a.t0) / 1000),
+      is_flawed: it.is_flawed,
+      difficulty: it.difficulty,
+      routed_by: S.lastRoute ? S.lastRoute.reason : 'start',
+      missed
+    };
+    S.results.push(result);
+    app.querySelectorAll('#s4 textarea, #principle, #principle-other').forEach(el => { el.disabled = true; });
+    $('#case-visual').classList.remove('interactive');
+    $('#case-visual').querySelectorAll('[tabindex]').forEach(el => el.setAttribute('tabindex', '-1'));
+    refresh();
+    feedback(result);
+    updateProgress();
+  }
+
+  function paint(container, mark, answers) {
+    container.querySelectorAll('.sel').forEach(el => {
+      el.classList.toggle('is-selected', !!mark && el.dataset.target === mark);
+      el.classList.toggle('is-answer', answers.includes(el.dataset.target));
+    });
+  }
+
+  function feedback(r) {
+    const it = S.item, fb = document.getElementById('feedback');
+    const correctSpec = it.visual_spec_correct || it.visual_spec;
+    const keyLabel = describeTarget(it.visual_spec, it.error_target);
+    const chosenP = PRINCIPLES.filter(p => it.principle_ids.includes(p.id)).map(p => p.label).join(' / ');
+    const v = it.is_flawed ? 'This output contained an error.' : 'This output was accurate.';
+    fb.hidden = false;
+    fb.innerHTML = `<div class="card">
+      <h2 style="margin:0 0 12px;font-size:18px">Feedback</h2>
+      <div class="fb-head">
+        <div class="verdict ${r.verdict_correct ? 'ok' : 'bad'}"><b>Verdict</b><p>You chose <em>${r.verdict === 'reject' ? 'Reject' : 'Accept'}</em>. ${v}</p></div>
+        <div class="verdict ${r.mark_correct ? 'ok' : 'bad'}"><b>Marked element</b><p>${r.mark_correct ? 'You marked the right element.' : `The ${it.is_flawed ? 'error' : 'key reasoning'} is in: ${esc(keyLabel.replace(/\.$/, ""))}.`}</p></div>
+        <div class="verdict ${r.principle_correct ? 'ok' : 'bad'}"><b>Principle</b><p>${r.principle_correct ? 'Matches the principle at stake.' : `The principle at stake: ${esc(chosenP)}.`}</p></div>
+      </div>
+      <div class="legend-row"><span><i class="sw sw-you"></i>Your mark</span><span><i class="sw sw-ans"></i>${it.is_flawed ? 'Where the error is / what changed' : 'Key reasoning'}</span></div>
+      <div class="side ${it.is_flawed ? '' : 'single'}">
+        <div><h4>${it.is_flawed ? 'What the AI produced' : 'What the AI produced (accurate)'}</h4><div class="ai-card" id="fb-shown">${render(it.visual_spec, {})}</div></div>
+        ${it.is_flawed ? `<div><h4>Accurate version</h4><div class="ai-card" id="fb-correct">${render(correctSpec, {})}</div></div>` : ''}
+      </div>
+      <dl class="explain">
+        <div>
+          <dt>${it.is_flawed ? 'Correction' : 'Why it holds up'}</dt><dd>${rich(it.correction)}</dd>
+          <dt>Principle</dt><dd>${rich(it.principle)}</dd>
+          ${it.is_flawed ? `<dt>Misconception behind the error</dt><dd>${rich(it.misconception)}</dd>` : ''}
+        </div>
+        <div>
+          <dt>Textbook evidence</dt><dd class="evidence">${rich(it.textbook_evidence)}</dd>
+          ${DEV && !it.verified ? '<dd class="note">⚠ UNVERIFIED: this evidence has not yet been checked against the §12.2 text.</dd>' : ''}
+        </div>
+      </dl>
+      <div class="revise" id="revise">
+        <h3 style="margin:0 0 4px;font-size:15px">Revise your justification (one chance)</h3>
+        <p class="note" style="margin:0 0 8px">Your first answer is saved. Edit your Claim–Evidence–Reasoning in light of the feedback, or keep it as is.</p>
+        <div class="cer-grid">${cerFields('rv-', Object.assign({}, r.cer, { showCorrection: true }))}</div>
+        <div class="next-row">
+          <button class="btn" type="button" id="keep">Keep my original</button>
+          <button class="btn btn-primary" type="button" id="save-rev">Save revision</button>
+        </div>
+      </div>
+      <div class="next-row" id="next-row" hidden>
+        <button class="btn" type="button" id="dl-one">Download this result</button>
+        <button class="btn btn-primary" type="button" id="next">${S.seen.length >= ITEMS.length ? 'See session summary' : 'Next case →'}</button>
+      </div>
+    </div>`;
+    const answers = [it.error_target];
+    paint(fb.querySelector('#fb-shown'), r.marked_element, answers);
+    if (it.is_flawed) paint(fb.querySelector('#fb-correct'), null, answers);
+    fb.querySelector('#keep').addEventListener('click', () => finalize(r, null));
+    fb.querySelector('#save-rev').addEventListener('click', () => {
+      const g = k => fb.querySelector('#rv-' + k).value.trim();
+      finalize(r, { claim: g('claim'), evidence: g('evidence'), reasoning: g('reasoning'), correction: g('correction') });
+    });
+    fb.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function finalize(r, revised) {
+    r.cer_revised = revised;
+    const fb = document.getElementById('feedback');
+    fb.querySelectorAll('#revise textarea, #revise button').forEach(el => { el.disabled = true; });
+    fb.querySelector('#revise .note').textContent = revised ? 'Revision saved. Both versions are stored.' : 'Original kept.';
+    fb.querySelector('#next-row').hidden = false;
+    console.log('[CriticalLens] result', JSON.parse(JSON.stringify(r)));
+    fb.querySelector('#dl-one').addEventListener('click', () => download(`result-${r.item_id}.json`, r));
+    fb.querySelector('#next').addEventListener('click', () => show(pickNext()));
+    fb.querySelector('#next').focus();
+  }
+
+  /* ---------- Summary ---------- */
+  function summarize() {
+    const R = S.results, flawed = R.filter(r => r.is_flawed), acc = R.filter(r => !r.is_flawed);
+    const flags = {};
+    R.filter(r => r.misconception_flag).forEach(r => { (flags[r.misconception_flag] = flags[r.misconception_flag] || []).push(r.item_id); });
+    return {
+      items_completed: R.length,
+      error_detection_rate: flawed.length ? flawed.filter(r => r.verdict === 'reject').length / flawed.length : null,
+      error_localization_rate: flawed.length ? flawed.filter(r => r.verdict === 'reject' && r.mark_correct).length / flawed.length : null,
+      correct_acceptance_rate: acc.length ? acc.filter(r => r.verdict === 'accept').length / acc.length : null,
+      principle_accuracy: R.length ? R.filter(r => r.principle_correct).length / R.length : null,
+      revisions_made: R.filter(r => r.cer_revised).length,
+      misconceptions_flagged: flags
+    };
+  }
+
+  function summary() {
+    S.phase = 'summary'; S.item = null;
+    const sm = summarize(), R = S.results;
+    const fmt = x => x == null ? 'n/a' : Math.round(x * 100) + '%';
+    const flawedN = R.filter(r => r.is_flawed).length, accN = R.length - flawedN;
+    const flags = Object.entries(sm.misconceptions_flagged);
+    app.innerHTML = `<section class="hero card" style="max-width:900px">
+      <h1>Session summary</h1>
+      <div class="stats">
+        <div class="stat"><div class="v">${fmt(sm.error_detection_rate)}</div><div class="k">Error detection: flawed outputs you rejected (${flawedN} flawed)</div></div>
+        <div class="stat"><div class="v">${fmt(sm.correct_acceptance_rate)}</div><div class="k">Correct acceptance: accurate outputs you accepted (${accN} accurate)</div></div>
+        <div class="stat"><div class="v">${fmt(sm.error_localization_rate)}</div><div class="k">Errors rejected <em>and</em> pinpointed</div></div>
+      </div>
+      <h3 style="margin:18px 0 6px">Misconceptions flagged</h3>
+      ${flags.length ? `<ul>${flags.map(([k, ids]) => `<li><b>${esc(k)}</b> (${ids.map(esc).join(', ')})</li>`).join('')}</ul>` : '<p class="note">None. Every verdict and mark was on target.</p>'}
+      <h3 style="margin:18px 0 6px">Your answers</h3>
+      <div class="tbl-wrap"><table class="res">
+        <thead><tr><th>#</th><th>Concept</th><th>Verdict</th><th>Mark</th><th>Principle</th><th>Revised</th><th>Time</th></tr></thead>
+        <tbody>${R.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(byId[r.item_id].concept)}</td>
+          <td>${r.verdict_correct ? '✓' : '✗'} ${r.verdict}</td><td>${r.mark_correct ? '✓' : '✗'}</td>
+          <td>${r.principle_correct ? '✓' : '✗'}</td><td>${r.cer_revised ? 'yes' : 'no'}</td><td>${r.time_sec}s</td></tr>`).join('')}</tbody>
+      </table></div>
+      <div class="next-row">
+        <button class="btn" type="button" id="restart">Start over</button>
+        <button class="btn btn-primary" type="button" id="dl-all">Download session (JSON)</button>
+      </div>
+    </section>`;
+    console.log('[CriticalLens] session', sessionPayload());
+    $('#dl-all').addEventListener('click', () => download(`critical-lens-${S.sessionId}.json`, sessionPayload()));
+    $('#restart').addEventListener('click', () => location.reload());
+    updateProgress();
+  }
+
+  /* ---------- Dev mode ---------- */
+  if (DEV) {
+    const bar = document.getElementById('devbar');
+    bar.hidden = false;
+    const unv = BANK.items.filter(i => !i.verified).length;
+    bar.innerHTML = `<div class="top-in"><b>Dev mode</b><span>${unv} of ${BANK.items.length} items UNVERIFIED</span>
+      <label>Jump to <select id="jump"><option value="">item…</option>${BANK.items.map(i => `<option value="${i.id}">${esc(i.id)}${i.verified ? '' : ' (unverified)'}</option>`).join('')}</select></label>
+      <span class="note">Add <code>&amp;strict=1</code> to withhold unverified items.</span></div>`;
+    bar.querySelector('#jump').addEventListener('change', e => { if (e.target.value) { S.lastRoute = { reason: 'dev-jump' }; show(byId[e.target.value]); } });
+  }
+
+  // Exposed for automated checks and the orchestrator.
+  window.CriticalLens = { state: S, pickNext, summarize };
+  intro();
+})();
+</script>
+</body>
+</html>
